@@ -18,13 +18,19 @@ from google.genai import types
 
 
 # ─────────────────────────────────────────────────────────
-# 0. 로고 / 파비콘 경로 탐색 헬퍼 (파일이 없어도 안전하게 동작)
+# 0. 로고 / 파비콘 경로 탐색 및 HTML 안전 렌더링 헬퍼
 # ─────────────────────────────────────────────────────────
 def find_asset(filename: str):
     for path in (os.path.join("assets", filename), filename):
         if os.path.exists(path):
             return path
     return None
+
+
+def render_html(raw_html: str):
+    """들여쓰기 때문에 HTML이 코드 블록으로 깨지는 현상을 원천 방지"""
+    cleaned = "\n".join(line.lstrip() for line in raw_html.splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
 
 
 FAVICON_PATH = find_asset("favicon.png")
@@ -52,7 +58,7 @@ client = get_genai_client()
 
 
 # ─────────────────────────────────────────────────────────
-# 2. 분할 생성 및 에필로그 전용 프롬프트 3종 (prompts.py 수정 불필요)
+# 2. 분할 생성 및 에필로그 전용 프롬프트 3종
 # ─────────────────────────────────────────────────────────
 BLUEPRINT_SYSTEM_PROMPT = """
 당신은 한국 현대문학의 최전선에서 활동하는 단편 소설 기획자입니다.
@@ -131,7 +137,7 @@ FINAL_QUESTION_PROMPT = """
 # ─────────────────────────────────────────────────────────
 # 3. 숭고한 다크 아카이브 & 단행본 책 펼침 CSS
 # ─────────────────────────────────────────────────────────
-st.markdown("""
+render_html("""
 <style>
 @import url('https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css');
 
@@ -164,7 +170,6 @@ header[data-testid="stHeader"] {
     100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) translateX(0); }
 }
 
-/* 전체 배경 */
 .stApp {
     background-color: #070605;
     background-image:
@@ -179,7 +184,6 @@ h1, h2, h3, h4, p, label, .stMarkdown, .stRadio label, .stSelectbox label,
     color: #e6dfd5 !important;
 }
 
-/* 상단 네비게이션 버튼 잘림 방지 */
 div[data-testid="stHorizontalBlock"] button {
     padding: 0.48rem 0.35rem !important;
     font-size: 0.84rem !important;
@@ -188,7 +192,6 @@ div[data-testid="stHorizontalBlock"] button {
     min-height: 40px !important;
 }
 
-/* 좌측 상단 픽토그램 */
 .dreamy-book-emblem {
     position: fixed;
     top: 54px;
@@ -217,7 +220,6 @@ div[data-testid="stHorizontalBlock"] button {
     }
 }
 
-/* 입장 페이지 */
 .sublime-wrapper {
     position: relative;
     background: linear-gradient(180deg, rgba(16, 14, 12, 0.96) 0%, rgba(9, 8, 7, 0.98) 100%);
@@ -329,9 +331,6 @@ div[data-testid="stHorizontalBlock"] button {
     word-break: keep-all;
 }
 
-/* ─────────────────────────────────────────────────────────
-   단행본 크로키 표지
-   ───────────────────────────────────────────────────────── */
 .book-cover-outer {
     max-width: 390px;
     margin: 18px auto 34px auto;
@@ -406,9 +405,6 @@ div[data-testid="stHorizontalBlock"] button {
     letter-spacing: 0.6px;
 }
 
-/* ─────────────────────────────────────────────────────────
-   펼쳐진 책 페이지 (한 장씩 넘기는 단행본 본문 UI)
-   ───────────────────────────────────────────────────────── */
 .book-spread {
     position: relative;
     background-color: #f4eee1;
@@ -464,7 +460,7 @@ div[data-testid="stHorizontalBlock"] button {
     line-height: 2.12;
     letter-spacing: -0.1px;
     text-align: justify;
-    white-space: pre-wrap;
+    white-space: normal;
     word-break: keep-all;
 }
 .book-page-footer {
@@ -479,7 +475,6 @@ div[data-testid="stHorizontalBlock"] button {
     letter-spacing: 1.5px;
 }
 
-/* 페이지 인디케이터 점 */
 .page-dots {
     display: flex;
     justify-content: center;
@@ -500,7 +495,6 @@ div[data-testid="stHorizontalBlock"] button {
     background: #c8a46e;
 }
 
-/* 에필로그 단 하나의 질문 카드 */
 .epilogue-intro {
     text-align: center;
     font-size: 0.98rem;
@@ -524,11 +518,10 @@ div[data-testid="stHorizontalBlock"] button {
     font-size: 1.03rem;
     line-height: 2.1;
     color: #201b15 !important;
-    white-space: pre-wrap;
+    white-space: normal;
     word-break: keep-all;
 }
 
-/* 입력창 & 버튼 스타일 */
 input, textarea, [data-baseweb="select"] > div {
     background-color: #12100d !important;
     color: #f0e9df !important;
@@ -573,7 +566,6 @@ button[kind="secondary"]:hover {
 }
 </style>
 
-<!-- 좌측 상단 고서 & 천체 궤도 픽토그램 -->
 <div class="dreamy-book-emblem">
     <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="60" cy="60" r="46" stroke="#c8a46e" stroke-width="0.6" stroke-opacity="0.3" stroke-dasharray="2 4"/>
@@ -594,11 +586,11 @@ button[kind="secondary"]:hover {
         <line x1="60" y1="38" x2="60" y2="86" stroke="#f4ece0" stroke-width="1.2" stroke-opacity="0.75"/>
     </svg>
 </div>
-""", unsafe_allow_html=True)
+""")
 
 
 # ─────────────────────────────────────────────────────────
-# 4. 세션 상태 초기화 (위젯 전환 시에도 설문 답변 영구 보존)
+# 4. 세션 상태 초기화
 # ─────────────────────────────────────────────────────────
 DEFAULT_KEYS = {
     "p0_q1": "", "p0_q2": 25, "p0_q3": None, "p0_q4_type": None,
@@ -622,13 +614,13 @@ STATE_DEFAULTS = {
     "entered": False,
     "reading_mode": False,
     "current_step": 0,
-    "current_page": 1,          # 1~4: 본문 장, 5: 단 하나의 질문 에필로그
+    "current_page": 1,
     "scroll_to_top": False,
     "scroll_to_book": False,
     "generate_trigger": False,
     "blueprint": None,
-    "chapters": {},             # {1: str, 2: str, 3: str, 4: str}
-    "chapter_futures": {},      # {2: Future, 3: Future, 4: Future}
+    "chapters": {},
+    "chapter_futures": {},
     "user_data_str": "",
     "cover_b64": None,
     "cover_meta": None,
@@ -649,7 +641,7 @@ if st.session_state.scroll_to_top:
 
 
 # ─────────────────────────────────────────────────────────
-# 5. 이미지 / 로고 / 표지 생성 헬퍼 (스레드 안전 설계)
+# 5. 이미지 / 로고 / 표지 생성 헬퍼
 # ─────────────────────────────────────────────────────────
 def get_logo_img_html(css_class="brand-logo-img"):
     if not LOGO_PATH:
@@ -676,7 +668,6 @@ def crop_watermark_bytes(img_bytes):
 
 
 def generate_custom_croquis_cover(cover_inputs: dict):
-    """스레드 안전한 표지 생성 함수 (session_state 대신 dict 입력)"""
     raw_obj = cover_inputs["raw_obj"]
     raw_turning = cover_inputs["raw_turning"]
     raw_alt_life = cover_inputs["raw_alt_life"]
@@ -832,7 +823,6 @@ def generate_blueprint_task(user_data_str: str) -> dict:
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE | re.DOTALL)
     data = json.loads(raw)
 
-    # chapters 4개 안전 보장
     if "chapters" not in data or len(data["chapters"]) < 4:
         data["chapters"] = [
             {"num": 1, "title": "기척", "summary": "현재의 일상과 무의식적 습관의 도입"},
@@ -874,7 +864,6 @@ def generate_chapter_task(chapter_num: int, blueprint: dict, user_data_str: str,
 
 
 def schedule_next_chapter_prefetch(current_ch: int):
-    """현재 장을 읽는 동안 백그라운드에서 다음 장 미리 생성"""
     next_ch = current_ch + 1
     if next_ch > 4:
         return
@@ -894,7 +883,6 @@ def schedule_next_chapter_prefetch(current_ch: int):
 
 
 def ensure_chapter_loaded(ch_num: int) -> str:
-    """요청한 장이 준비되어 있으면 즉시 반환, 아직 백그라운드 생성 중이면 완료 대기"""
     if ch_num in st.session_state.chapters:
         return st.session_state.chapters[ch_num]
 
@@ -905,7 +893,6 @@ def ensure_chapter_loaded(ch_num: int) -> str:
             del st.session_state.chapter_futures[ch_num]
             return text
 
-    # 예외적으로 프리페칭이 안 걸린 경우 즉시 생성
     prev_tail = st.session_state.chapters.get(ch_num - 1, "")[-450:]
     with st.spinner(f"{ch_num}장을 펼쳐 적고 있습니다..."):
         text = generate_chapter_task(
@@ -916,7 +903,6 @@ def ensure_chapter_loaded(ch_num: int) -> str:
 
 
 def generate_epilogue_answer(user_question: str) -> str:
-    # 1~4장 전문 결합 (혹시 누락된 장이 없도록 보장)
     full_novel = "\n\n".join(
         f"[{i}장]\n{st.session_state.chapters.get(i, '')}" for i in range(1, 5)
     )
@@ -939,6 +925,7 @@ def generate_epilogue_answer(user_question: str) -> str:
 def build_download_text() -> str:
     bp = st.session_state.blueprint or {}
     meta = st.session_state.cover_meta or {}
+    chapters_meta = bp.get("chapters", [])
     lines = [
         f"unlived — {bp.get('novel_title', '나의 가능세계')}",
         f"{bp.get('book_subtitle', meta.get('subtitle', ''))}",
@@ -947,7 +934,11 @@ def build_download_text() -> str:
         "",
     ]
     for i in range(1, 5):
-        ch_title = bp.get("chapters", [{}]*4)[i - 1].get("title", f"{i}장")
+        ch_title = (
+            chapters_meta[i - 1].get("title", f"{i}장")
+            if i - 1 < len(chapters_meta)
+            else f"{i}장"
+        )
         lines.append(f"{i}. {ch_title}")
         lines.append("-" * 24)
         lines.append(st.session_state.chapters.get(i, ""))
@@ -1109,52 +1100,52 @@ if not st.session_state.entered:
     )
 
     intro_html = f"""
-<div class="sublime-wrapper">
-<div class="sublime-inner-frame">
-<div class="sublime-hero">
-{hero_brand_block}
-</div>
-<div class="sublime-divider"></div>
-<div class="sublime-body-section">
-<div class="sublime-epigraph">
-“선택되지 않은 시간은 사라지지 않는다.<br>
-다만 우리가 건너지 않은 강 건너편에서, 다른 이름으로 흐르고 있을 뿐이다.”
-</div>
-<div class="sublime-prose">
-한 사람의 생은 무수한 선택의 기록이자,<br class="desktop-br">
-동시에 그만큼 남겨진 가능성들의 총합입니다.<br><br>
-<b>unlived</b>는 당신이 지나온 기억의 변곡점과 오래 간직한 사물,<br class="desktop-br">
-그리고 미처 선택하지 않았던 열망을 단서 삼아<br class="desktop-br">
-<b>지금의 내가 걸어갈 미래</b>와 <b>다른 길을 택한 나</b>의 조우를<br class="desktop-br">
-한 권의 단편소설로 엮어냅니다.
-</div>
-<div class="pillar-grid">
-<div class="pillar-item">
-<div class="pillar-num">I · OBJECT</div>
-<div class="pillar-title">기억의 사물</div>
-<div class="pillar-desc">오래 간직한 물건과 무의식적 습관이 두 세계를 잇는 표식이 됩니다.</div>
-</div>
-<div class="pillar-item">
-<div class="pillar-num">II · CHAPTERS</div>
-<div class="pillar-title">한 장씩 펼치는 기록</div>
-<div class="pillar-desc">맞춤형 흑백 크로키 표지 아래, 네 개의 장을 책장 넘기듯 읽어 내려갑니다.</div>
-</div>
-<div class="pillar-item">
-<div class="pillar-num">III · ONE QUESTION</div>
-<div class="pillar-title">마지막 단 하나의 질문</div>
-<div class="pillar-desc">책이 닫히기 전, 건너편의 나에게 직접 단 하나의 질문을 건넬 수 있습니다.</div>
-</div>
-</div>
-<div class="sublime-notice">
-- 총 6개 장(23개 문항)으로 이루어져 있으며, <b>최소 절반(50%) 이상의 문항</b>을 채워주셔야 집필이 시작됩니다.<br>
-- 추상적인 단어보다 <b>구체적인 사물의 형태, 계절의 공기, 공간의 소리와 촉감</b>을 적어주실수록 밀도 높은 단편소설이 완성됩니다.<br>
-- 모든 응답은 소설 생성 즉시 휘발되며 별도로 저장되지 않습니다.
-</div>
-</div>
-</div>
-</div>
-"""
-    st.markdown(intro_html, unsafe_allow_html=True)
+    <div class="sublime-wrapper">
+        <div class="sublime-inner-frame">
+            <div class="sublime-hero">
+                {hero_brand_block}
+            </div>
+            <div class="sublime-divider"></div>
+            <div class="sublime-body-section">
+                <div class="sublime-epigraph">
+                    “선택되지 않은 시간은 사라지지 않는다.<br>
+                    다만 우리가 건너지 않은 강 건너편에서, 다른 이름으로 흐르고 있을 뿐이다.”
+                </div>
+                <div class="sublime-prose">
+                    한 사람의 생은 무수한 선택의 기록이자,<br class="desktop-br">
+                    동시에 그만큼 남겨진 가능성들의 총합입니다.<br><br>
+                    <b>unlived</b>는 당신이 지나온 기억의 변곡점과 오래 간직한 사물,<br class="desktop-br">
+                    그리고 미처 선택하지 않았던 열망을 단서 삼아<br class="desktop-br">
+                    <b>지금의 내가 걸어갈 미래</b>와 <b>다른 길을 택한 나</b>의 조우를<br class="desktop-br">
+                    한 권의 단편소설로 엮어냅니다.
+                </div>
+                <div class="pillar-grid">
+                    <div class="pillar-item">
+                        <div class="pillar-num">I · OBJECT</div>
+                        <div class="pillar-title">기억의 사물</div>
+                        <div class="pillar-desc">오래 간직한 물건과 무의식적 습관이 두 세계를 잇는 표식이 됩니다.</div>
+                    </div>
+                    <div class="pillar-item">
+                        <div class="pillar-num">II · CHAPTERS</div>
+                        <div class="pillar-title">한 장씩 펼치는 기록</div>
+                        <div class="pillar-desc">맞춤형 흑백 크로키 표지 아래, 네 개의 장을 책장 넘기듯 읽어 내려갑니다.</div>
+                    </div>
+                    <div class="pillar-item">
+                        <div class="pillar-num">III · ONE QUESTION</div>
+                        <div class="pillar-title">마지막 단 하나의 질문</div>
+                        <div class="pillar-desc">책이 닫히기 전, 건너편의 나에게 직접 단 하나의 질문을 건넬 수 있습니다.</div>
+                    </div>
+                </div>
+                <div class="sublime-notice">
+                    - 총 6개 장(23개 문항)으로 이루어져 있으며, <b>최소 절반(50%) 이상의 문항</b>을 채워주셔야 집필이 시작됩니다.<br>
+                    - 추상적인 단어보다 <b>구체적인 사물의 형태, 계절의 공기, 공간의 소리와 촉감</b>을 적어주실수록 밀도 높은 단편소설이 완성됩니다.<br>
+                    - 모든 응답은 소설 생성 즉시 휘발되며 별도로 저장되지 않습니다.
+                </div>
+            </div>
+        </div>
+    </div>
+    """
+    render_html(intro_html)
 
     if st.button("서재로 들어서기", type="primary", use_container_width=True):
         st.session_state.entered = True
@@ -1163,15 +1154,14 @@ if not st.session_state.entered:
 
 
 # ─────────────────────────────────────────────────────────
-# [화면 C] 단행본 열람실 (생성 트리거 실행 + 표지 + 1~4장 책 넘김 + 5p 에필로그)
+# [화면 C] 단행본 열람실 (표지 + 1~4장 책 넘김 + 5p 에필로그)
 # ─────────────────────────────────────────────────────────
 elif st.session_state.reading_mode or st.session_state.generate_trigger:
     top_l, top_r = st.columns([3, 1])
     with top_l:
-        st.markdown(
+        render_html(
             "<div style='font-size:1.45rem; letter-spacing:4px; color:#f4ece0; padding-top:4px;'>unlived</div>"
-            "<div style='font-size:0.78rem; color:#9e9283; margin-top:-2px;'>아직 살지 못한 나의 가능세계</div>",
-            unsafe_allow_html=True,
+            "<div style='font-size:0.78rem; color:#9e9283; margin-top:-2px;'>아직 살지 못한 나의 가능세계</div>"
         )
     with top_r:
         if st.button("✏️ 설문으로", use_container_width=True):
@@ -1179,7 +1169,6 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             st.session_state.scroll_to_top = True
             st.rerun()
 
-    # 신규 생성 파이프라인: (1) 설계도 JSON + 표지 병렬 실행 -> (2) 1장 즉시 집필 -> (3) 2장 백그라운드 프리페칭
     if st.session_state.generate_trigger:
         st.session_state.generate_trigger = False
         clear_novel_state()
@@ -1214,7 +1203,6 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             executor = get_executor()
             stage_text.write("📐 **1단계:** 두 세계의 서사 설계도와 단행본 크로키 표지를 동시에 준비하고 있습니다...")
 
-            # 설계도와 표지 생성을 동시에 병렬 실행
             bp_future = executor.submit(generate_blueprint_task, user_data)
             cover_future = executor.submit(generate_custom_croquis_cover, cover_inputs)
 
@@ -1224,7 +1212,6 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             stage_prog.progress(55)
             stage_text.write(f"✍️ **2단계:** 《{blueprint.get('novel_title', '나의 가능세계')}》의 1장을 집필하고 있습니다...")
 
-            # 1장만 먼저 빠르게 생성 (6~8초)
             ch1_text = generate_chapter_task(1, blueprint, user_data, "")
             st.session_state.chapters[1] = ch1_text
 
@@ -1235,7 +1222,6 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             st.session_state.cover_b64 = cover_b64
             st.session_state.cover_meta = cover_meta
 
-            # 1장이 열리자마자 백그라운드에서 2장 자동 프리페칭 시작
             schedule_next_chapter_prefetch(1)
 
             stage_prog.progress(100)
@@ -1253,17 +1239,13 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                 st.rerun()
             st.stop()
 
-    # ── 단행본 열람실 본문 렌더링 ──
     bp = st.session_state.blueprint
     if bp:
-        # 1) 상단: 맞춤형 흑백 크로키 표지
-        st.markdown(
-            render_book_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp),
-            unsafe_allow_html=True,
+        render_html(
+            render_book_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
         )
 
-        # 책장 넘김 시 스크롤 도착 앵커
-        st.markdown('<div id="book-reader-anchor"></div>', unsafe_allow_html=True)
+        render_html('<div id="book-reader-anchor"></div>')
 
         if st.session_state.scroll_to_book:
             components.html(
@@ -1279,27 +1261,24 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
 
         page = st.session_state.current_page
 
-        # 페이지 인디케이터 점 (1~4장 + 5 에필로그)
         dots_html = "".join(
             f'<div class="page-dot {"active" if i == page else ""}"></div>'
             for i in range(1, 6)
         )
-        st.markdown(f'<div class="page-dots">{dots_html}</div>', unsafe_allow_html=True)
+        render_html(f'<div class="page-dots">{dots_html}</div>')
 
         roman_nums = {1: "I", 2: "II", 3: "III", 4: "IV"}
         safe_book_title = html.escape(bp.get("novel_title", "나의 가능세계"))
 
-        # ── [1~4장] 단행본 페이지 출력 ──
         if 1 <= page <= 4:
             ch_text = ensure_chapter_loaded(page)
-            # 현재 장을 열자마자 다음 장을 백그라운드에서 미리 생성
             schedule_next_chapter_prefetch(page)
 
             ch_meta = bp["chapters"][page - 1]
             safe_ch_title = html.escape(ch_meta.get("title", f"{page}장"))
-            safe_body = html.escape(ch_text)
+            safe_body = html.escape(ch_text).replace("\n", "<br>")
 
-            st.markdown(
+            render_html(
                 f"""
                 <div class="book-spread">
                     <div class="book-running-header">
@@ -1314,11 +1293,9 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                         <span>{page} / 4</span>
                     </div>
                 </div>
-                """,
-                unsafe_allow_html=True,
+                """
             )
 
-            # 책 넘김 네비게이션
             nav_l, nav_c, nav_r = st.columns([1.2, 1.4, 1.2])
             with nav_l:
                 if page > 1:
@@ -1327,10 +1304,9 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                         st.session_state.scroll_to_book = True
                         st.rerun()
             with nav_c:
-                st.markdown(
+                render_html(
                     f"<div style='text-align:center; color:#8f8475; font-size:0.82rem; padding-top:10px;'>"
-                    f"{page}장 / 총 4장</div>",
-                    unsafe_allow_html=True,
+                    f"{page}장 / 총 4장</div>"
                 )
             with nav_r:
                 next_label = "다음 장 →" if page < 4 else "마지막 장 넘기기 →"
@@ -1339,10 +1315,9 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                     st.session_state.scroll_to_book = True
                     st.rerun()
 
-        # ── [5페이지] 에필로그: 단 하나의 질문 챗봇 ──
         else:
             if not st.session_state.epilogue_answer:
-                st.markdown(
+                render_html(
                     f"""
                     <div class="book-spread">
                         <div class="book-running-header">
@@ -1361,8 +1336,7 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                             <span>1회 한정</span>
                         </div>
                     </div>
-                    """,
-                    unsafe_allow_html=True,
+                    """
                 )
 
                 user_q = st.text_input(
@@ -1384,7 +1358,6 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                             st.warning("질문을 두 글자 이상 입력해 주세요.")
                         else:
                             with st.spinner("건너편의 내가 잠시 시선을 멈추고 대답을 고릅니다..."):
-                                # 혹시 4장을 거치지 않고 왔을 때를 대비해 1~4장 로드 보장
                                 for i in range(1, 5):
                                     ensure_chapter_loaded(i)
                                 answer = generate_epilogue_answer(user_q.strip())
@@ -1394,8 +1367,8 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                                 st.rerun()
             else:
                 safe_q = html.escape(st.session_state.epilogue_question)
-                safe_a = html.escape(st.session_state.epilogue_answer)
-                st.markdown(
+                safe_a = html.escape(st.session_state.epilogue_answer).replace("\n", "<br>")
+                render_html(
                     f"""
                     <div class="book-spread">
                         <div class="book-running-header">
@@ -1411,8 +1384,7 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                             <span>FIN.</span>
                         </div>
                     </div>
-                    """,
-                    unsafe_allow_html=True,
+                    """
                 )
 
                 fin_c1, fin_c2 = st.columns(2)
@@ -1431,7 +1403,6 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                         use_container_width=True,
                     )
 
-        # ── 하단 부록 (설계 노트 & 재생성/초기화) ──
         st.markdown("---")
         with st.expander("🔍 작가의 시선: 나의 가능세계 설계 노트 보기"):
             st.markdown(f"**• 서사 구조:** {bp.get('archetype', '')}")
@@ -1463,10 +1434,9 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
 else:
     top_col1, top_col2 = st.columns([3, 1])
     with top_col1:
-        st.markdown(
+        render_html(
             "<div style='font-size:1.85rem; letter-spacing:4px; color:#f4ece0; margin-bottom:2px;'>unlived</div>"
-            "<div style='font-size:0.84rem; color:#9e9283; margin-bottom:10px;'>지금의 내가 계속 걸어간 미래와, 다른 선택을 했다면 존재했을 나</div>",
-            unsafe_allow_html=True,
+            "<div style='font-size:0.84rem; color:#9e9283; margin-bottom:10px;'>지금의 내가 계속 걸어간 미래와, 다른 선택을 했다면 존재했을 나</div>"
         )
     with top_col2:
         if st.session_state.blueprint:
