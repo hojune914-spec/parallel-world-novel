@@ -76,13 +76,14 @@ BLUEPRINT_SYSTEM_PROMPT = """
    - 욕망과 두려움의 교차 아이러니: Future B는 욕망(P4_Q18·Q19)을 이뤘으나 그 자리에서 현재의 두려움(P3_Q16)이나 소중한 유대(P1_Q10)·성취(P2_Q12)의 부재를 겪음. 반대로 Future A는 평범한 일상 속 뜻밖의 순간에 P4_Q18의 감각적 본질을 누림.
    - 오브제(P2_Q13)의 상반된 물성: 거창한 결단이 아닌 과거(P2_Q11) 무렵의 사소한 우연으로 두 세계가 갈라졌으며, 오브제의 보존 vs 파손·변형 차이로 세월을 대비.
    - 첫 질문(P5_Q22)의 서브텍스트 치환: 직설적으로 묻지 않고 날씨·음료·오브제의 흠집 등 사소한 화제로 에둘러 묻고, Future B가 오히려 Future A의 흔적에 시선을 빼앗기며 대화의 주도권이 역전됨.
-4. 소제목 규칙: '~의 ~와 ~한 ~' 식의 꾸밈말을 금지하고, '실금', '영하 2도', '잔광'처럼 건조하고 짧은 단어 1~2개로만 구성하세요.
+4. 제목 및 소제목 규칙:
+   - 소설 제목은 '두 개의 ~가 스치는 밤', '~에 스민 시간' 같은 억지스러운 AI 감성 문구를 절대 금지하고, 구체적 사물·상태·공간을 가리키는 건조하고 간결한 명사구(2~8자, 예: '젖은 영수증', '오후 네 시의 창', '미지근한 물')로 지으세요.
+   - 장 소제목 역시 '~의 ~와 ~한 ~' 식의 꾸밈말을 금지하고 '실금', '영하 2도', '잔광'처럼 건조하고 짧은 단어 1~2개로만 구성하세요.
 5. 진부한 부자 클리셰(펜트하우스, 요트, 오로라, 퍼스트 클래스 등)와 추상어(행복, 후회, 운명, 기적, 평행우주, 만감)를 절대 쓰지 마세요.
 
 반드시 아래 JSON 형식만 출력하세요:
 {
-  "novel_title": "건조하고 여운 있는 단편소설 제목 (12자 이내)",
-  "book_subtitle": "표지에 인쇄할 절제된 부제 (18자 이내)",
+  "novel_title": "건조하고 간결한 단편소설 제목 (2~10자)",
   "archetype": "선택한 구조(A~D)와 선택 이유",
   "refractions": [
     "설문 단어 -> 감각적 굴절 표현 1",
@@ -135,12 +136,14 @@ FINAL_QUESTION_PROMPT = """
 
 
 # ─────────────────────────────────────────────────────────
-# 3. 숭고한 다크 아카이브 & 단행본 책 펼침 CSS
+# 3. 숭고한 다크 아카이브 & 단행본 서체(Noto Serif KR + Gowun Batang) CSS
 # ─────────────────────────────────────────────────────────
 render_html("""
-<style>
-@import url('https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css');
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
+<style>
 header[data-testid="stHeader"] {
     background: transparent !important;
 }
@@ -166,21 +169,23 @@ header[data-testid="stHeader"] {
 }
 
 @keyframes pageTurnIn {
-    0% { opacity: 0; transform: perspective(1200px) rotateY(-6deg) translateX(10px); }
+    0% { opacity: 0; transform: perspective(1200px) rotateY(-5deg) translateX(8px); }
     100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) translateX(0); }
 }
 
+/* 전체 배경 및 기본 명조 서체 */
 .stApp {
     background-color: #070605;
     background-image:
         radial-gradient(ellipse 46% 55% at 50% 0%, rgba(212, 175, 115, 0.14) 0%, rgba(18, 14, 10, 0.45) 55%, rgba(7, 6, 5, 1) 100%);
     color: #e6dfd5;
-    font-family: 'MaruBuri', serif;
+    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif;
 }
 
-h1, h2, h3, h4, p, label, .stMarkdown, .stRadio label, .stSelectbox label,
-.stTextInput label, .stTextArea label, .stNumberInput label, .stMultiSelect label {
-    font-family: 'MaruBuri', serif !important;
+h1, h2, h3, h4, p, label, .stMarkdown p, .stRadio label, .stSelectbox label,
+.stTextInput label, .stTextArea label, .stNumberInput label, .stMultiSelect label,
+button, input, textarea {
+    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
     color: #e6dfd5 !important;
 }
 
@@ -192,6 +197,7 @@ div[data-testid="stHorizontalBlock"] button {
     min-height: 40px !important;
 }
 
+/* 좌측 상단 픽토그램 */
 .dreamy-book-emblem {
     position: fixed;
     top: 54px;
@@ -220,6 +226,10 @@ div[data-testid="stHorizontalBlock"] button {
     }
 }
 
+/* 입장 페이지 */
+.sublime-wrapper, .sublime-wrapper div, .sublime-wrapper span {
+    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
+}
 .sublime-wrapper {
     position: relative;
     background: linear-gradient(180deg, rgba(16, 14, 12, 0.96) 0%, rgba(9, 8, 7, 0.98) 100%);
@@ -260,22 +270,24 @@ div[data-testid="stHorizontalBlock"] button {
 }
 .sacred-geometry { margin-bottom: 18px; animation: slowPulse 5s infinite ease-in-out; }
 .sublime-kicker {
-    font-size: 0.7rem;
+    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
+    font-size: 0.78rem;
     letter-spacing: 5px;
     color: #b89f78 !important;
     text-transform: uppercase;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 .sublime-title {
-    font-size: 2.7rem;
+    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
+    font-size: 3.1rem;
     font-weight: 400;
     color: #f4ece0 !important;
-    letter-spacing: 8px;
+    letter-spacing: 9px;
     margin-bottom: 10px;
     text-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
 }
 .sublime-sub-brand {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     color: #c9b79c !important;
     letter-spacing: 3px;
     font-weight: 300;
@@ -288,7 +300,7 @@ div[data-testid="stHorizontalBlock"] button {
 }
 .sublime-body-section { padding: 10px 36px 0 36px; text-align: center; }
 .sublime-epigraph {
-    font-size: 1.02rem;
+    font-size: 1.0rem;
     color: #d6c8b4 !important;
     line-height: 2.15;
     margin: 0 auto 32px auto;
@@ -297,7 +309,7 @@ div[data-testid="stHorizontalBlock"] button {
     word-break: keep-all;
 }
 .sublime-prose {
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     color: #aba090 !important;
     line-height: 2.2;
     max-width: 640px;
@@ -314,9 +326,15 @@ div[data-testid="stHorizontalBlock"] button {
     padding: 26px 10px;
 }
 .pillar-item { text-align: center; padding: 0 8px; }
-.pillar-num { font-size: 0.72rem; letter-spacing: 3px; color: #b89867 !important; margin-bottom: 8px; }
-.pillar-title { font-size: 0.95rem; color: #ebe2d5 !important; margin-bottom: 8px; font-weight: 600; }
-.pillar-desc { font-size: 0.82rem; color: #8f8475 !important; line-height: 1.7; word-break: keep-all; }
+.pillar-num {
+    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
+    font-size: 0.78rem;
+    letter-spacing: 3px;
+    color: #b89867 !important;
+    margin-bottom: 8px;
+}
+.pillar-title { font-size: 0.94rem; color: #ebe2d5 !important; margin-bottom: 8px; font-weight: 500; }
+.pillar-desc { font-size: 0.81rem; color: #8f8475 !important; line-height: 1.75; word-break: keep-all; }
 
 .sublime-notice {
     max-width: 600px;
@@ -325,65 +343,78 @@ div[data-testid="stHorizontalBlock"] button {
     background: rgba(255, 255, 255, 0.015);
     border-left: 2px solid rgba(198, 163, 106, 0.5);
     text-align: left;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: #9e9283 !important;
     line-height: 1.9;
     word-break: keep-all;
 }
 
+/* ─────────────────────────────────────────────────────────
+   단행본 크로키 표지 (고전 문학판 명조 타이포그래피)
+   ───────────────────────────────────────────────────────── */
+.book-cover-outer, .book-cover-outer div, .book-cover-outer span {
+    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
+}
 .book-cover-outer {
     max-width: 390px;
-    margin: 18px auto 34px auto;
-    background-color: #efebe1;
+    margin: 18px auto 36px auto;
+    background-color: #ede7da;
     background-image:
-        radial-gradient(circle at center, transparent 55%, rgba(120, 105, 82, 0.18) 100%),
-        linear-gradient(90deg, rgba(60, 48, 35, 0.18) 0%, rgba(60, 48, 35, 0.04) 5%, transparent 12%);
+        radial-gradient(circle at center, transparent 52%, rgba(110, 94, 72, 0.2) 100%),
+        linear-gradient(90deg, rgba(55, 43, 30, 0.18) 0%, rgba(55, 43, 30, 0.04) 5%, transparent 12%);
     padding: 16px;
-    border-radius: 3px 8px 8px 3px;
-    border-left: 7px solid #3a3127;
+    border-radius: 2px 7px 7px 2px;
+    border-left: 7px solid #352c22;
     box-shadow:
         0 26px 60px rgba(0, 0, 0, 0.9),
-        4px 4px 0 #dfd7c7,
-        8px 8px 0 #c9bfa9;
+        4px 4px 0 #ddd5c3,
+        8px 8px 0 #c6bba4;
     animation: fadeInUp 0.9s ease-out;
 }
 .book-cover-inner {
-    border: 1px solid #9c8f7a;
-    padding: 24px 22px 20px 22px;
+    border: 1px solid #a29580;
+    padding: 30px 24px 24px 24px;
     text-align: center;
     position: relative;
 }
-.book-series-label {
-    font-size: 0.64rem;
-    letter-spacing: 3.8px;
-    color: #6b5f4f !important;
+.book-series-brand {
+    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
+    font-size: 0.92rem;
+    font-weight: 500;
+    letter-spacing: 5px;
+    color: #463d32 !important;
     text-transform: uppercase;
-    margin-bottom: 12px;
+    margin-bottom: 4px;
+}
+.book-series-sub {
+    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
+    font-size: 0.64rem;
+    font-weight: 400;
+    letter-spacing: 3.2px;
+    color: #7a6e5d !important;
+    text-transform: uppercase;
+    margin-bottom: 24px;
 }
 .book-cover-title {
-    font-size: 1.48rem;
-    font-weight: 700;
-    color: #1f1b16 !important;
-    letter-spacing: 2.5px;
-    margin-bottom: 6px;
+    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
+    font-size: 1.62rem;
+    font-weight: 500;
+    color: #1c1813 !important;
+    letter-spacing: 0.16em;
+    line-height: 1.45;
+    margin: 0 0 26px 0;
     word-break: keep-all;
-}
-.book-cover-sub {
-    font-size: 0.82rem;
-    color: #5c5143 !important;
-    font-style: italic;
-    margin-bottom: 18px;
 }
 .croquis-frame {
     width: 100%;
     aspect-ratio: 3 / 3.35;
-    background-color: #efeae0;
+    background-color: #ece6d9;
     border: 1px solid #b8ad9b;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 18px;
+    margin-bottom: 22px;
 }
 .croquis-frame img {
     width: 108%;
@@ -395,138 +426,115 @@ div[data-testid="stHorizontalBlock"] button {
     display: block;
 }
 .book-cover-footer {
-    border-top: 1px solid #c4b9a5;
-    padding-top: 11px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.74rem;
-    color: #4f4639 !important;
-    letter-spacing: 0.6px;
+    border-top: 1px solid #c2b6a1;
+    padding-top: 14px;
+    text-align: center;
+    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: #42392e !important;
+    letter-spacing: 0.16em;
 }
 
+/* ─────────────────────────────────────────────────────────
+   펼쳐진 책 페이지 & 에필로그 (동일한 단행본 명조 서체)
+   ───────────────────────────────────────────────────────── */
+.book-spread, .book-spread div, .book-spread span, .book-spread p {
+    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
+    color: #211c16 !important;
+}
 .book-spread {
     position: relative;
-    background-color: #f4eee1;
+    background-color: #f3ede0;
     background-image:
         linear-gradient(90deg, rgba(72, 54, 32, 0.16) 0%, rgba(72, 54, 32, 0.04) 3.5%, transparent 9%),
         radial-gradient(circle at center, transparent 58%, rgba(139, 109, 70, 0.13) 100%);
-    color: #221d17 !important;
-    padding: 36px 44px 34px 48px;
+    padding: 36px 46px 40px 50px;
     border-radius: 3px 10px 10px 3px;
-    border-left: 7px solid #6e5437;
+    border-left: 7px solid #6b5235;
     box-shadow:
         inset 12px 0 22px rgba(92, 68, 40, 0.14),
-        4px 0 0 #e6decb,
-        8px 2px 0 #d6ccb6,
-        12px 4px 0 #c5b89e,
+        4px 0 0 #e5ddc9,
+        8px 2px 0 #d5cbb4,
+        12px 4px 0 #c3b69c,
         0 24px 55px rgba(0, 0, 0, 0.88);
-    margin: 6px 0 22px 0;
+    margin: 6px 0 24px 0;
     animation: pageTurnIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.book-spread * {
-    color: #221d17 !important;
 }
 .book-running-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.72rem;
-    letter-spacing: 2.5px;
+    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
+    font-size: 0.74rem;
+    letter-spacing: 2.8px;
     color: #7c6f5d !important;
     border-bottom: 1px solid rgba(110, 92, 68, 0.22);
     padding-bottom: 10px;
-    margin-bottom: 30px;
+    margin-bottom: 34px;
     text-transform: uppercase;
-}
-.book-chapter-num {
-    text-align: center;
-    font-size: 0.78rem;
-    letter-spacing: 4px;
-    color: #8a7558 !important;
-    margin-bottom: 6px;
 }
 .book-chapter-title {
     text-align: center;
-    font-size: 1.32rem;
-    font-weight: 700;
-    letter-spacing: 2px;
+    font-size: 1.24rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
     color: #1f1a14 !important;
-    margin-bottom: 32px;
+    margin-bottom: 34px;
 }
 .book-body-text {
-    font-family: 'MaruBuri', serif;
-    font-size: 1.04rem;
-    line-height: 2.12;
-    letter-spacing: -0.1px;
+    font-size: 1.01rem;
+    font-weight: 400;
+    line-height: 2.18;
+    letter-spacing: -0.01em;
     text-align: justify;
     white-space: normal;
     word-break: keep-all;
 }
-.book-page-footer {
-    margin-top: 36px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(110, 92, 68, 0.18);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.76rem;
-    color: #7a6d5c !important;
-    letter-spacing: 1.5px;
+.book-bottom-ornament {
+    margin-top: 34px;
+    text-align: center;
+    font-size: 0.85rem;
+    letter-spacing: 0.5em;
+    color: #9b8e7b !important;
 }
 
-.page-dots {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    margin: 4px 0 18px 0;
-}
-.page-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: rgba(198, 163, 106, 0.25);
-    transition: all 0.25s ease;
-}
-.page-dot.active {
-    width: 22px;
-    border-radius: 4px;
-    background: #c8a46e;
-}
-
+/* 에필로그 단 하나의 질문 카드 */
 .epilogue-intro {
     text-align: center;
-    font-size: 0.98rem;
-    line-height: 2.05;
-    color: #3a3126 !important;
-    margin: 10px auto 12px auto;
-    max-width: 480px;
+    font-size: 0.97rem;
+    font-weight: 400;
+    line-height: 2.15;
+    color: #382f24 !important;
+    margin: 8px auto 12px auto;
+    max-width: 460px;
     word-break: keep-all;
 }
 .epilogue-q-box {
     font-size: 0.92rem;
+    font-weight: 400;
     color: #6b5d4c !important;
-    margin-bottom: 18px;
-    padding-bottom: 12px;
-    border-bottom: 1px dashed rgba(110, 92, 68, 0.35);
-    line-height: 1.75;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(110, 92, 68, 0.25);
+    line-height: 1.85;
 }
 .epilogue-a-box {
-    border-left: 2.5px solid #8c6d46;
-    padding-left: 18px;
-    font-size: 1.03rem;
-    line-height: 2.1;
+    border-left: 2px solid #8c6d46;
+    padding-left: 20px;
+    font-size: 1.01rem;
+    font-weight: 400;
+    line-height: 2.15;
     color: #201b15 !important;
     white-space: normal;
     word-break: keep-all;
 }
 
+/* 입력창 & 버튼 스타일 */
 input, textarea, [data-baseweb="select"] > div {
     background-color: #12100d !important;
     color: #f0e9df !important;
     border: 1px solid #2e261d !important;
-    font-family: 'MaruBuri', serif !important;
 }
 input:focus, textarea:focus {
     border-color: #b89867 !important;
@@ -536,7 +544,7 @@ button[kind="primary"] {
     background: linear-gradient(135deg, #9e7b47 0%, #6e5023 100%) !important;
     color: #fffaf0 !important;
     border: 1px solid #c49f66 !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
     letter-spacing: 0.8px !important;
     padding: 0.65rem 1.2rem !important;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
@@ -558,11 +566,11 @@ button[kind="secondary"]:hover {
 
 @media (max-width: 640px) {
     .sublime-body-section { padding: 10px 18px 0 18px; }
-    .sublime-title { font-size: 2.05rem; letter-spacing: 5px; }
+    .sublime-title { font-size: 2.3rem; letter-spacing: 6px; }
     .sublime-prose br.desktop-br { display: none; }
     .pillar-grid { grid-template-columns: 1fr; gap: 20px; }
-    .book-spread { padding: 28px 22px 26px 26px; }
-    .book-body-text { font-size: 0.98rem; line-height: 2.0; text-align: left; }
+    .book-spread { padding: 28px 24px 30px 28px; }
+    .book-body-text { font-size: 0.96rem; line-height: 2.05; text-align: left; }
 }
 </style>
 
@@ -675,7 +683,6 @@ def generate_custom_croquis_cover(cover_inputs: dict):
     author_name = cover_inputs["author_name"]
 
     subject_en = None
-    book_subtitle = f"{raw_obj[:16]}에 스민 두 개의 시간"
 
     try:
         prompt_for_visual = (
@@ -683,12 +690,11 @@ def generate_custom_croquis_cover(cover_inputs: dict):
             f"- 핵심 오브제(가장 중요): {raw_obj}\n"
             f"- 과거의 변곡점: {raw_turning}\n"
             f"- 선택하지 않은 다른 삶: {raw_alt_life} / {raw_free}\n\n"
-            f"이 소설의 단행본 표지에 들어갈 '가장 임팩트 있고 시적인 흑백 연필 크로키 장면'을 설계해주세요.\n"
+            f"이 소설의 단행본 표지에 들어갈 '가장 임팩트 있고 절제된 흑백 연필 크로키 장면'을 영문 한 줄로 묘사해주세요.\n"
             f"조건:\n"
-            f"1. 반드시 '핵심 오브제({raw_obj})'가 화면 중앙 클로즈업 피사체로 명확히 등장해야 하며, 그 배경이나 그림자 속에 '선택하지 않은 다른 삶의 분위기'가 서정적으로 겹쳐 보여야 합니다.\n"
-            f"2. 아래 두 줄 형식을 정확히 지켜 출력하세요 (마크다운 기호 없이):\n"
-            f"SCENE_EN: [25단어 이내의 구체적인 영문 시각 묘사. 글자/텍스트 제외]\n"
-            f"SUBTITLE_KO: [표지에 인쇄할 문학적이고 절제된 한국어 부제, 15자 이내]"
+            f"1. 반드시 '핵심 오브제({raw_obj})'가 화면 중앙 클로즈업 피사체로 명확히 등장하고, 배경이나 그림자에 선택하지 않은 다른 삶의 공기가 은근히 겹쳐야 합니다.\n"
+            f"2. 마크다운 기호나 설명 없이 오직 아래 형식 한 줄만 출력하세요:\n"
+            f"SCENE_EN: [25단어 이내의 구체적인 영문 시각 묘사. 글자/텍스트 제외]"
         )
         meta_res = client.models.generate_content(
             model="gemini-4-hydrogen",
@@ -699,15 +705,10 @@ def generate_custom_croquis_cover(cover_inputs: dict):
         )
         res_text = meta_res.text.strip()
         en_match = re.search(r"SCENE_EN\s*[:\-]\s*(.+)", res_text, re.IGNORECASE)
-        ko_match = re.search(r"SUBTITLE_KO\s*[:\-]\s*(.+)", res_text, re.IGNORECASE)
         if en_match:
             subject_en = re.sub(r"[*`\"']", "", en_match.group(1)).strip()
-        if ko_match:
-            book_subtitle = re.sub(r"[*`\"']", "", ko_match.group(1)).strip()
-        if not subject_en:
-            lines = [ln.strip() for ln in res_text.splitlines() if ln.strip()]
-            if lines:
-                subject_en = re.sub(r"[*`\"']", "", lines[0]).strip()
+        elif res_text:
+            subject_en = re.sub(r"[*`\"']", "", res_text.splitlines()[0]).strip()
     except Exception:
         pass
 
@@ -753,36 +754,26 @@ def generate_custom_croquis_cover(cover_inputs: dict):
         except Exception:
             img_b64 = None
 
-    return img_b64, {
-        "author": author_name,
-        "object": raw_obj[:20],
-        "subtitle": book_subtitle,
-    }
+    return img_b64, {"author": author_name}
 
 
 def render_book_cover_html(img_b64, meta, blueprint=None):
     if not meta:
-        meta = {"author": "기록자", "object": "기억의 사물", "subtitle": "가지 않은 길의 기록"}
+        meta = {"author": "기록자"}
 
     novel_title = (
-        blueprint.get("novel_title", "나의 가능세계") if isinstance(blueprint, dict) else "나의 가능세계"
-    )
-    subtitle = (
-        blueprint.get("book_subtitle") or meta.get("subtitle", "가지 않은 길의 기록")
+        blueprint.get("novel_title", "나의 가능세계")
         if isinstance(blueprint, dict)
-        else meta.get("subtitle", "가지 않은 길의 기록")
+        else "나의 가능세계"
     )
-
     safe_title = html.escape(str(novel_title))
-    safe_sub = html.escape(str(subtitle))
-    safe_obj = html.escape(str(meta.get("object", "기억의 사물")))
     safe_author = html.escape(str(meta.get("author", "기록자")))
 
     if img_b64:
         img_tag = f'<img src="data:image/jpeg;base64,{img_b64}" alt="Book Cover Illustration">'
     else:
         img_tag = """
-        <svg viewBox="0 0 200 240" width="70%" height="70%" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg viewBox="0 0 200 240" width="68%" height="68%" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="100" cy="120" r="62" stroke="#3a3228" stroke-width="1" stroke-dasharray="4 3"/>
             <path d="M60 165 C85 110, 115 110, 140 75" stroke="#231e18" stroke-width="1.4"/>
             <path d="M140 165 C115 110, 85 110, 60 75" stroke="#231e18" stroke-width="0.9" stroke-opacity="0.6"/>
@@ -793,14 +784,11 @@ def render_book_cover_html(img_b64, meta, blueprint=None):
     return f"""
     <div class="book-cover-outer">
         <div class="book-cover-inner">
-            <div class="book-series-label">UNLIVED · ARCHIVE OF POSSIBLE WORLDS</div>
+            <div class="book-series-brand">UNLIVED</div>
+            <div class="book-series-sub">ARCHIVE OF POSSIBLE WORLDS</div>
             <div class="book-cover-title">{safe_title}</div>
-            <div class="book-cover-sub">{safe_sub}</div>
             <div class="croquis-frame">{img_tag}</div>
-            <div class="book-cover-footer">
-                <span>MOTIF · {safe_obj}</span>
-                <span>{safe_author}의 기록</span>
-            </div>
+            <div class="book-cover-footer">{safe_author}의 기록</div>
         </div>
     </div>
     """
@@ -894,7 +882,7 @@ def ensure_chapter_loaded(ch_num: int) -> str:
             return text
 
     prev_tail = st.session_state.chapters.get(ch_num - 1, "")[-450:]
-    with st.spinner(f"{ch_num}장을 펼쳐 적고 있습니다..."):
+    with st.spinner("다음 장을 펼쳐 적고 있습니다..."):
         text = generate_chapter_task(
             ch_num, st.session_state.blueprint, st.session_state.user_data_str, prev_tail
         )
@@ -927,25 +915,24 @@ def build_download_text() -> str:
     meta = st.session_state.cover_meta or {}
     chapters_meta = bp.get("chapters", [])
     lines = [
-        f"unlived — {bp.get('novel_title', '나의 가능세계')}",
-        f"{bp.get('book_subtitle', meta.get('subtitle', ''))}",
-        f"기록자: {meta.get('author', '')} | 오브제: {meta.get('object', '')}",
+        f"UNLIVED — {bp.get('novel_title', '나의 가능세계')}",
+        f"{meta.get('author', '')}의 기록",
         "=" * 48,
         "",
     ]
     for i in range(1, 5):
         ch_title = (
-            chapters_meta[i - 1].get("title", f"{i}장")
+            chapters_meta[i - 1].get("title", f"{i}")
             if i - 1 < len(chapters_meta)
-            else f"{i}장"
+            else f"{i}"
         )
-        lines.append(f"{i}. {ch_title}")
+        lines.append(f"{ch_title}")
         lines.append("-" * 24)
         lines.append(st.session_state.chapters.get(i, ""))
         lines.append("")
     if st.session_state.epilogue_question and st.session_state.epilogue_answer:
         lines.append("=" * 48)
-        lines.append("[EPILOGUE · 단 하나의 질문]")
+        lines.append("[남겨진 질문]")
         lines.append(f"Q. {st.session_state.epilogue_question}")
         lines.append("")
         lines.append(st.session_state.epilogue_answer)
@@ -1093,7 +1080,7 @@ if not st.session_state.entered:
                 <circle cx="34" cy="47" r="2" fill="#f4ece0"/>
             </svg>
         </div>
-        <div class="sublime-kicker">THE ARCHIVE OF UNCHOSEN PATHS</div>
+        <div class="sublime-kicker">ARCHIVE OF POSSIBLE WORLDS</div>
         <div class="sublime-title">unlived</div>
         <div class="sublime-sub-brand">아직 살지 못한 나의 가능세계</div>
         """
@@ -1126,14 +1113,14 @@ if not st.session_state.entered:
                         <div class="pillar-desc">오래 간직한 물건과 무의식적 습관이 두 세계를 잇는 표식이 됩니다.</div>
                     </div>
                     <div class="pillar-item">
-                        <div class="pillar-num">II · CHAPTERS</div>
+                        <div class="pillar-num">II · READING</div>
                         <div class="pillar-title">한 장씩 펼치는 기록</div>
-                        <div class="pillar-desc">맞춤형 흑백 크로키 표지 아래, 네 개의 장을 책장 넘기듯 읽어 내려갑니다.</div>
+                        <div class="pillar-desc">맞춤형 흑백 크로키 표지 아래, 이야기를 책장 넘기듯 읽어 내려갑니다.</div>
                     </div>
                     <div class="pillar-item">
-                        <div class="pillar-num">III · ONE QUESTION</div>
-                        <div class="pillar-title">마지막 단 하나의 질문</div>
-                        <div class="pillar-desc">책이 닫히기 전, 건너편의 나에게 직접 단 하나의 질문을 건넬 수 있습니다.</div>
+                        <div class="pillar-num">III · QUESTION</div>
+                        <div class="pillar-title">마지막 질문</div>
+                        <div class="pillar-desc">책장이 덮이기 전, 건너편의 나에게 직접 단 하나의 질문을 건넬 수 있습니다.</div>
                     </div>
                 </div>
                 <div class="sublime-notice">
@@ -1154,17 +1141,17 @@ if not st.session_state.entered:
 
 
 # ─────────────────────────────────────────────────────────
-# [화면 C] 단행본 열람실 (표지 + 1~4장 책 넘김 + 5p 에필로그)
+# [화면 C] 단행본 열람실 (표지 + 한 장씩 책 넘김 + 마지막 질문)
 # ─────────────────────────────────────────────────────────
 elif st.session_state.reading_mode or st.session_state.generate_trigger:
     top_l, top_r = st.columns([3, 1])
     with top_l:
         render_html(
-            "<div style='font-size:1.45rem; letter-spacing:4px; color:#f4ece0; padding-top:4px;'>unlived</div>"
+            "<div style='font-family:Cormorant Garamond, Noto Serif KR, serif; font-size:1.55rem; letter-spacing:5px; color:#f4ece0; padding-top:2px;'>unlived</div>"
             "<div style='font-size:0.78rem; color:#9e9283; margin-top:-2px;'>아직 살지 못한 나의 가능세계</div>"
         )
     with top_r:
-        if st.button("✏️ 설문으로", use_container_width=True):
+        if st.button("설문으로", use_container_width=True):
             st.session_state.reading_mode = False
             st.session_state.scroll_to_top = True
             st.rerun()
@@ -1195,13 +1182,13 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             "author_name": s.p0_q1.strip() if s.p0_q1 and s.p0_q1.strip() else "무명(無名)",
         }
 
-        status_box = st.status("🕯️ 가능세계의 첫 페이지를 여는 중입니다...", expanded=True)
+        status_box = st.status("가능세계의 첫 페이지를 여는 중입니다...", expanded=True)
         stage_text = status_box.empty()
         stage_prog = status_box.progress(15)
 
         try:
             executor = get_executor()
-            stage_text.write("📐 **1단계:** 두 세계의 서사 설계도와 단행본 크로키 표지를 동시에 준비하고 있습니다...")
+            stage_text.write("서사의 결을 정리하고 표지를 준비하고 있습니다...")
 
             bp_future = executor.submit(generate_blueprint_task, user_data)
             cover_future = executor.submit(generate_custom_croquis_cover, cover_inputs)
@@ -1210,13 +1197,13 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             st.session_state.blueprint = blueprint
 
             stage_prog.progress(55)
-            stage_text.write(f"✍️ **2단계:** 《{blueprint.get('novel_title', '나의 가능세계')}》의 1장을 집필하고 있습니다...")
+            stage_text.write(f"《{blueprint.get('novel_title', '나의 가능세계')}》의 첫 장을 적어 내려가고 있습니다...")
 
             ch1_text = generate_chapter_task(1, blueprint, user_data, "")
             st.session_state.chapters[1] = ch1_text
 
             stage_prog.progress(90)
-            stage_text.write("🎨 **3단계:** 표지를 제본하고 책장을 펼칩니다...")
+            stage_text.write("표지를 제본하고 책장을 펼칩니다...")
 
             cover_b64, cover_meta = cover_future.result()
             st.session_state.cover_b64 = cover_b64
@@ -1225,14 +1212,14 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             schedule_next_chapter_prefetch(1)
 
             stage_prog.progress(100)
-            status_box.update(label="✨ 첫 장이 펼쳐졌습니다.", state="complete", expanded=False)
+            status_box.update(label="첫 장이 펼쳐졌습니다.", state="complete", expanded=False)
 
             st.session_state.reading_mode = True
             st.session_state.current_page = 1
             st.rerun()
 
         except Exception as e:
-            status_box.update(label="⚠️ 생성 중 오류가 발생했습니다.", state="error", expanded=True)
+            status_box.update(label="생성 중 오류가 발생했습니다.", state="error", expanded=True)
             st.error(f"서버 응답 오류: {e}")
             if st.button("설문으로 돌아가기", use_container_width=True):
                 st.session_state.reading_mode = False
@@ -1241,10 +1228,12 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
 
     bp = st.session_state.blueprint
     if bp:
+        # 1) 상단: 맞춤형 흑백 크로키 표지
         render_html(
             render_book_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
         )
 
+        # 책장 넘김 시 스크롤 도착 앵커
         render_html('<div id="book-reader-anchor"></div>')
 
         if st.session_state.scroll_to_book:
@@ -1260,22 +1249,15 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             st.session_state.scroll_to_book = False
 
         page = st.session_state.current_page
-
-        dots_html = "".join(
-            f'<div class="page-dot {"active" if i == page else ""}"></div>'
-            for i in range(1, 6)
-        )
-        render_html(f'<div class="page-dots">{dots_html}</div>')
-
-        roman_nums = {1: "I", 2: "II", 3: "III", 4: "IV"}
         safe_book_title = html.escape(bp.get("novel_title", "나의 가능세계"))
 
+        # ── 본문 장 (총 페이지 수 미표시) ──
         if 1 <= page <= 4:
             ch_text = ensure_chapter_loaded(page)
             schedule_next_chapter_prefetch(page)
 
             ch_meta = bp["chapters"][page - 1]
-            safe_ch_title = html.escape(ch_meta.get("title", f"{page}장"))
+            safe_ch_title = html.escape(ch_meta.get("title", ""))
             safe_body = html.escape(ch_text).replace("\n", "<br>")
 
             render_html(
@@ -1285,13 +1267,9 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                         <span>UNLIVED</span>
                         <span>{safe_book_title}</span>
                     </div>
-                    <div class="book-chapter-num">CHAPTER {roman_nums[page]}</div>
                     <div class="book-chapter-title">{safe_ch_title}</div>
                     <div class="book-body-text">{safe_body}</div>
-                    <div class="book-page-footer">
-                        <span>{safe_ch_title}</span>
-                        <span>{page} / 4</span>
-                    </div>
+                    <div class="book-bottom-ornament">·</div>
                 </div>
                 """
             )
@@ -1303,44 +1281,35 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                         st.session_state.current_page = page - 1
                         st.session_state.scroll_to_book = True
                         st.rerun()
-            with nav_c:
-                render_html(
-                    f"<div style='text-align:center; color:#8f8475; font-size:0.82rem; padding-top:10px;'>"
-                    f"{page}장 / 총 4장</div>"
-                )
             with nav_r:
-                next_label = "다음 장 →" if page < 4 else "마지막 장 넘기기 →"
-                if st.button(next_label, type="primary", use_container_width=True):
+                if st.button("다음 장 →", type="primary", use_container_width=True):
                     st.session_state.current_page = page + 1
                     st.session_state.scroll_to_book = True
                     st.rerun()
 
+        # ── 에필로그: 남겨진 질문 (단 1회 문구 제거, 동일한 단행본 명조 서체) ──
         else:
             if not st.session_state.epilogue_answer:
                 render_html(
                     f"""
                     <div class="book-spread">
                         <div class="book-running-header">
-                            <span>EPILOGUE</span>
+                            <span>UNLIVED</span>
                             <span>{safe_book_title}</span>
                         </div>
-                        <div class="book-chapter-num">THE LAST CHANCE</div>
-                        <div class="book-chapter-title">단 하나의 질문</div>
+                        <div class="book-chapter-title">남겨진 질문</div>
                         <div class="epilogue-intro">
-                            책장이 완전히 닫히기 전,<br>
-                            다른 선택을 한 건너편의 나에게 <b>단 하나의 질문</b>을 더 건넬 수 있는 기회가 주어졌습니다.<br><br>
-                            지금 이 순간 가장 묻고 싶은 말을 아래에 적어 건네보세요.
+                            책장이 덮이기 전,<br>
+                            건너편의 나에게 단 하나의 질문을 건넬 수 있습니다.<br><br>
+                            아직 묻지 못한 말이 있다면 아래에 조용히 남겨두세요.
                         </div>
-                        <div class="book-page-footer">
-                            <span>경계가 닫히기 직전</span>
-                            <span>1회 한정</span>
-                        </div>
+                        <div class="book-bottom-ornament">·</div>
                     </div>
                     """
                 )
 
                 user_q = st.text_input(
-                    "건너편의 나에게 건넬 마지막 질문",
+                    "건너편의 나에게 건넬 질문",
                     placeholder="예: 그 선택을 했던 날로 돌아가도 망설이지 않고 똑같이 갈 거야?",
                     label_visibility="collapsed",
                     key="epilogue_input_box",
@@ -1348,12 +1317,12 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
 
                 q_col1, q_col2 = st.columns([1, 2])
                 with q_col1:
-                    if st.button("← 4장으로 돌아가기", use_container_width=True):
+                    if st.button("← 이전 장", use_container_width=True):
                         st.session_state.current_page = 4
                         st.session_state.scroll_to_book = True
                         st.rerun()
                 with q_col2:
-                    if st.button("🕯️ 질문 건네기 (단 1회)", type="primary", use_container_width=True):
+                    if st.button("질문 건네기", type="primary", use_container_width=True):
                         if not user_q or len(user_q.strip()) < 2:
                             st.warning("질문을 두 글자 이상 입력해 주세요.")
                         else:
@@ -1372,30 +1341,26 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                     f"""
                     <div class="book-spread">
                         <div class="book-running-header">
-                            <span>POSTSCRIPT</span>
+                            <span>UNLIVED</span>
                             <span>{safe_book_title}</span>
                         </div>
-                        <div class="book-chapter-num">EPILOGUE</div>
-                        <div class="book-chapter-title">마지막으로 건넨 말</div>
-                        <div class="epilogue-q-box">Q. “{safe_q}”</div>
+                        <div class="book-chapter-title">남겨진 질문</div>
+                        <div class="epilogue-q-box">“{safe_q}”</div>
                         <div class="epilogue-a-box">{safe_a}</div>
-                        <div class="book-page-footer">
-                            <span>UNLIVED</span>
-                            <span>FIN.</span>
-                        </div>
+                        <div class="book-bottom-ornament">·</div>
                     </div>
                     """
                 )
 
                 fin_c1, fin_c2 = st.columns(2)
                 with fin_c1:
-                    if st.button("← 1장부터 다시 읽기", use_container_width=True):
+                    if st.button("← 처음부터 다시 읽기", use_container_width=True):
                         st.session_state.current_page = 1
                         st.session_state.scroll_to_book = True
                         st.rerun()
                 with fin_c2:
                     st.download_button(
-                        label="📥 소설 전문 저장하기 (.txt)",
+                        label="소설 전문 저장하기 (.txt)",
                         data=build_download_text().encode("utf-8"),
                         file_name=f"unlived_{bp.get('novel_title', 'novel')}.txt",
                         mime="text/plain",
@@ -1404,7 +1369,7 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                     )
 
         st.markdown("---")
-        with st.expander("🔍 작가의 시선: 나의 가능세계 설계 노트 보기"):
+        with st.expander("작가의 시선 · 서사 설계 노트"):
             st.markdown(f"**• 서사 구조:** {bp.get('archetype', '')}")
             st.markdown(f"**• 가면과 방어기제의 역설:** {bp.get('unconscious_habit', '')}")
             irony = bp.get("cross_irony", {})
@@ -1414,16 +1379,16 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
 
         res_c1, res_c2, res_c3 = st.columns(3)
         with res_c1:
-            if st.button("✏️ 설문 답변 수정", use_container_width=True):
+            if st.button("설문 답변 수정", use_container_width=True):
                 st.session_state.reading_mode = False
                 st.session_state.scroll_to_top = True
                 st.rerun()
         with res_c2:
-            if st.button("🔄 같은 답변으로 다시 열기", use_container_width=True):
+            if st.button("같은 답변으로 다시 열기", use_container_width=True):
                 st.session_state.generate_trigger = True
                 st.rerun()
         with res_c3:
-            if st.button("🧹 처음부터 다시 하기", use_container_width=True):
+            if st.button("처음부터 다시 하기", use_container_width=True):
                 reset_all()
                 st.rerun()
 
@@ -1435,12 +1400,12 @@ else:
     top_col1, top_col2 = st.columns([3, 1])
     with top_col1:
         render_html(
-            "<div style='font-size:1.85rem; letter-spacing:4px; color:#f4ece0; margin-bottom:2px;'>unlived</div>"
+            "<div style='font-family:Cormorant Garamond, Noto Serif KR, serif; font-size:1.95rem; letter-spacing:5px; color:#f4ece0; margin-bottom:2px;'>unlived</div>"
             "<div style='font-size:0.84rem; color:#9e9283; margin-bottom:10px;'>지금의 내가 계속 걸어간 미래와, 다른 선택을 했다면 존재했을 나</div>"
         )
     with top_col2:
         if st.session_state.blueprint:
-            if st.button("📖 내 소설 다시 보기", type="primary", use_container_width=True):
+            if st.button("내 소설 다시 보기", type="primary", use_container_width=True):
                 st.session_state.reading_mode = True
                 st.session_state.scroll_to_top = True
                 st.rerun()
@@ -1607,16 +1572,16 @@ else:
     btn_col1, btn_col2 = st.columns(2)
     with btn_col1:
         if step > 0:
-            if st.button("⬅️ 이전 장으로", use_container_width=True):
+            if st.button("← 이전 장으로", use_container_width=True):
                 go_to_step(step - 1)
                 st.rerun()
     with btn_col2:
         if step < 5:
-            if st.button(f"다음 장으로 ({PART_TITLES[step + 1]}) ➡️", type="primary", use_container_width=True):
+            if st.button(f"다음 장으로 ({PART_TITLES[step + 1]}) →", type="primary", use_container_width=True):
                 go_to_step(step + 1)
                 st.rerun()
         else:
-            if st.button("🕯️ 나의 가능세계 책 펼치기", type="primary", use_container_width=True):
+            if st.button("나의 가능세계 책 펼치기", type="primary", use_container_width=True):
                 if not check_part0_other_job_valid():
                     st.warning(
                         "⚠️ **PART 0의 '4. 현재 하고 있는 일'**에서 **'기타'**를 선택하셨으나 내용을 입력하지 않으셨습니다. "
