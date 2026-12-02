@@ -1336,42 +1336,8 @@ function updateGame(dt) {
   GAME.time += dt;
   if (GAME.shake > 0) GAME.shake = Math.max(0, GAME.shake - dt * 45);
   if (GAME.alertTimer > 0) GAME.alertTimer = Math.max(0, GAME.alertTimer - dt);
-  // 컨셉아트 책벌레 등장 (데스크 뒤에 앉아 있는 것처럼 하단 클리핑 적용)
-  // 책벌레가 데스크 뒤에 앉아 고개만 내밀도록 위치 및 클리핑 보정
-  // 책벌레가 데스크 뒤 의자에 앉아 고개만 내밀도록 좌표 및 클리핑 보정
-  if (GAME.wormAppeared) {
-    const ease = 1 - Math.pow(1 - GAME.wormPopAnim, 3);
-    const swayY = Math.sin(GAME.time * 3.8) * 1.4;
-    const swayX = Math.sin(GAME.time * 1.9) * 0.8;
-    const deskTopY = 148;                         // 데스크 윗선(의자 앞 경계)
-    const size = 48;
-    const wy = deskTopY - ease * 40 + swayY;      // 의자 위에 딱 앉는 높이
-    const wx = 216 + swayX;                       // 의자 정중앙 (x=240 기준)
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, VIEW_W, deskTopY);             // 데스크 윗선 아래는 완전히 가림
-    ctx.clip();
-    if (ASSETS.bookworm) {
-      ctx.drawImage(ASSETS.bookworm, wx, wy, size, size);
-    } else {
-      drawSpriteGrid(ctx, BOOKWORM_GRID, BOOKWORM_PALETTE, Math.round(wx + 2), Math.round(wy + 2), 2.4, false);
-    }
-    ctx.restore();
-  }
-
-  // 반납 전 데스크 위 반짝이 vs 반납된 붉은 책 (데스크 표면 높이로 보정)
-  if (!GAME.bookReturned) {
-    const pulse = 0.5 + 0.5 * Math.sin(GAME.time * 5.5);
-    ctx.fillStyle = `rgba(255, 224, 138, ${0.45 + pulse * 0.5})`;
-    ctx.fillRect(234, 146, 12, 12);
-    ctx.fillStyle = "#fff8dc";
-    ctx.fillRect(237, 149, 6, 6);
-  } else {
-    ctx.fillStyle = "#8c2227";
-    ctx.fillRect(231, 145, 18, 12);
-    ctx.fillStyle = "#ede2c5";
-    ctx.fillRect(233, 154, 14, 3);
+  if (GAME.wormAppeared && GAME.wormPopAnim < 1) {
+    GAME.wormPopAnim = Math.min(1, GAME.wormPopAnim + dt * 3.4);
   }
 
   // 부유 입자 업데이트
@@ -2134,32 +2100,40 @@ function drawLibrary() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
+  // 책벌레가 데스크 뒤 의자에 앉아 고개만 내밀도록 좌표 및 클리핑 보정
+  if (GAME.wormAppeared) {
+    const ease = 1 - Math.pow(1 - GAME.wormPopAnim, 3);
+    const swayY = Math.sin(GAME.time * 3.8) * 1.4;
+    const swayX = Math.sin(GAME.time * 1.9) * 0.8;
+    const deskTopY = 136;                         // 데스크 윗선(의자 앞 경계)
+    const size = 48;
+    const wy = deskTopY - ease * 38 + swayY;      // 의자 위에 딱 앉는 높이
+    const wx = 216 + swayX;                       // 의자 정중앙
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, VIEW_W, deskTopY);             // 데스크 윗선 아래는 완전히 가림
+    ctx.clip();
+    if (ASSETS.bookworm) {
+      ctx.drawImage(ASSETS.bookworm, wx, wy, size, size);
+    } else {
+      drawSpriteGrid(ctx, BOOKWORM_GRID, BOOKWORM_PALETTE, Math.round(wx + 2), Math.round(wy + 2), 2.4, false);
+    }
+    ctx.restore();
+  }
+
   // 반납 전 데스크 위 반짝이 vs 반납된 붉은 책
   if (!GAME.bookReturned) {
     const pulse = 0.5 + 0.5 * Math.sin(GAME.time * 5.5);
     ctx.fillStyle = `rgba(255, 224, 138, ${0.45 + pulse * 0.5})`;
-    ctx.fillRect(234, 174, 12, 12);
+    ctx.fillRect(234, 134, 12, 12);
     ctx.fillStyle = "#fff8dc";
-    ctx.fillRect(237, 177, 6, 6);
+    ctx.fillRect(237, 137, 6, 6);
   } else {
     ctx.fillStyle = "#8c2227";
-    ctx.fillRect(231, 173, 18, 13);
+    ctx.fillRect(231, 133, 18, 12);
     ctx.fillStyle = "#ede2c5";
-    ctx.fillRect(233, 182, 14, 3);
-  }
-
-  // 컨셉아트 책벌레 등장 + 포켓몬식 살아있는 대기 모션 (살짝 흔들림 & 호흡)
-  if (GAME.wormAppeared) {
-    const ease = 1 - Math.pow(1 - GAME.wormPopAnim, 3);
-    const swayY = Math.sin(GAME.time * 3.8) * 2.2;
-    const swayX = Math.sin(GAME.time * 1.9) * 1.5;
-    const wy = 166 - ease * 42 + swayY;
-    const wx = 207 + swayX;
-    if (ASSETS.bookworm) {
-      ctx.drawImage(ASSETS.bookworm, wx, wy, 66, 66);
-    } else {
-      drawSpriteGrid(ctx, BOOKWORM_GRID, BOOKWORM_PALETTE, Math.round(wx + 6), Math.round(wy + 6), 3, false);
-    }
+    ctx.fillRect(233, 142, 14, 3);
   }
 
   // 주인공 (고해상도 DS 치비)
