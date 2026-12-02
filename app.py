@@ -8,6 +8,7 @@ import re
 import time
 import urllib.parse
 import urllib.request
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
 import streamlit as st
@@ -18,30 +19,81 @@ from google.genai import types
 
 
 # ─────────────────────────────────────────────────────────
-# 0. 로고 / 파비콘 경로 탐색 및 HTML 안전 렌더링 헬퍼
+# 0. 에셋 탐색, 이미지 자동 전처리 & HTML 안전 렌더링
 # ─────────────────────────────────────────────────────────
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+GAME_DIR = os.path.join(BASE_DIR, "game")
+
+
 def find_asset(filename: str):
-    for path in (os.path.join("assets", filename), filename):
+    for path in (
+        os.path.join(BASE_DIR, "assets", filename),
+        os.path.join(BASE_DIR, filename),
+    ):
         if os.path.exists(path):
             return path
     return None
 
 
 def render_html(raw_html: str):
-    """들여쓰기 때문에 HTML이 코드 블록으로 깨지는 현상을 원천 방지"""
     cleaned = "\n".join(line.lstrip() for line in raw_html.splitlines() if line.strip())
     st.markdown(cleaned, unsafe_allow_html=True)
 
 
-FAVICON_PATH = find_asset("favicon.png")
-LOGO_PATH = find_asset("logo.png")
+@st.cache_data(show_spinner=False)
+def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: int = 640):
+    path = find_asset(filename)
+    if not path:
+        return ""
+    try:
+        with Image.open(path) as im:
+            im = im.convert("RGBA")
+            if max(im.size) > max_size:
+                im.thumbnail((max_size, max_size), Image.NEAREST)
 
-# 1. 페이지 기본 설정
+            # 책벌레 이미지 외곽 흰 배경만 자동 Flood-Fill 투명화 (안경 내부 보존)
+            if remove_white_bg:
+                w, h = im.size
+                px = im.load()
+                visited = set()
+                q = deque()
+                for x in range(w):
+                    q.append((x, 0))
+                    q.append((x, h - 1))
+                for y in range(h):
+                    q.append((0, y))
+                    q.append((w - 1, y))
+
+                while q:
+                    cx, cy = q.popleft()
+                    if (cx, cy) in visited or cx < 0 or cy < 0 or cx >= w or cy >= h:
+                        continue
+                    visited.add((cx, cy))
+                    r, g, b, a = px[cx, cy]
+                    if r > 225 and g > 225 and b > 225:
+                        px[cx, cy] = (r, g, b, 0)
+                        q.append((cx + 1, cy))
+                        q.append((cx - 1, cy))
+                        q.append((cx, cy + 1))
+                        q.append((cx, cy - 1))
+
+            out = io.BytesIO()
+            im.save(out, format="PNG", optimize=True)
+            b64 = base64.b64encode(out.getvalue()).decode("utf-8")
+            return f"data:image/png;base64,{b64}"
+    except Exception:
+        return ""
+
+
+FAVICON_PATH = find_asset("favicon.png")
+
 st.set_page_config(
     page_title="unlived | 아직 살지 못한 나의 가능세계",
     page_icon=FAVICON_PATH if FAVICON_PATH else "📖",
     layout="centered",
 )
+
+unlived_game_component = components.declare_component("unlived_game", path=GAME_DIR)
 
 
 @st.cache_resource
@@ -58,7 +110,7 @@ client = get_genai_client()
 
 
 # ─────────────────────────────────────────────────────────
-# 2. 분할 생성 및 에필로그 전용 프롬프트 3종
+# 1. 20문항 개편 기준 프롬프트 3종
 # ─────────────────────────────────────────────────────────
 BLUEPRINT_SYSTEM_PROMPT = """
 당신은 한국 현대문학의 최전선에서 활동하는 단편 소설 기획자입니다.
@@ -73,9 +125,9 @@ BLUEPRINT_SYSTEM_PROMPT = """
    - 구조 D [매체와 흔적의 공명]: 외투 주머니의 낯선 영수증, 중고 물품의 필체, 잘못 걸려 온 전화 등 흔적을 매개로 두 시간선이 조우.
 3. 4대 문학적 비틀기 필수 반영:
    - 가면과 방어기제의 역설: P1_Q4·Q9(사회적 가면)와 P1_Q5·Q7(방어기제·결핍)이 충돌할 때 무의식적으로 새어 나오는 모순적 신체 습관.
-   - 욕망과 두려움의 교차 아이러니: Future B는 욕망(P4_Q18·Q19)을 이뤘으나 그 자리에서 현재의 두려움(P3_Q16)이나 소중한 유대(P1_Q10)·성취(P2_Q12)의 부재를 겪음. 반대로 Future A는 평범한 일상 속 뜻밖의 순간에 P4_Q18의 감각적 본질을 누림.
-   - 오브제(P2_Q13)의 상반된 물성: 거창한 결단이 아닌 과거(P2_Q11) 무렵의 사소한 우연으로 두 세계가 갈라졌으며, 오브제의 보존 vs 파손·변형 차이로 세월을 대비.
-   - 첫 질문(P5_Q22)의 서브텍스트 치환: 직설적으로 묻지 않고 날씨·음료·오브제의 흠집 등 사소한 화제로 에둘러 묻고, Future B가 오히려 Future A의 흔적에 시선을 빼앗기며 대화의 주도권이 역전됨.
+   - 욕망과 두려움의 교차 아이러니: Future B는 제약 없는 꿈(P4_Q18)을 이뤘으나 그 자리에서 현재의 두려움(P3_Q16)을 다른 형태로 마주하고 있으며, 현재의 내가 가진 가장 뭉클했던 기억(P1_Q8)이나 소중한 유대(P1_Q10)를 비껴간 상태임을 공간의 정적으로 암시. 반대로 Future A는 평범한 일상 속 뜻밖의 순간에 P4_Q18의 감각적 본질을 누림.
+   - 오브제(P2_Q13)의 상반된 물성: 거창한 결단이 아닌 과거 변곡점(P2_Q11) 무렵의 사소한 우연으로 두 세계가 갈라졌으며, 오브제의 보존 vs 파손·변형 차이로 세월을 대비.
+   - 말하지 않은 여백과 시선의 역전: 3장의 조우에서 Future B가 달관한 멘토처럼 조언하지 않고, 오히려 Future A에게만 남아 있는 사소한 흔적(오브제나 P5_Q23의 공통점)에 시선을 빼앗기며 대화의 주도권이 역전되게 하세요.
 4. 제목 및 소제목 규칙:
    - 소설 제목은 '두 개의 ~가 스치는 밤', '~에 스민 시간' 같은 억지스러운 AI 감성 문구를 절대 금지하고, 구체적 사물·상태·공간을 가리키는 건조하고 간결한 명사구(2~8자, 예: '젖은 영수증', '오후 네 시의 창', '미지근한 물')로 지으세요.
    - 장 소제목 역시 '~의 ~와 ~한 ~' 식의 꾸밈말을 금지하고 '실금', '영하 2도', '잔광'처럼 건조하고 짧은 단어 1~2개로만 구성하세요.
@@ -96,12 +148,11 @@ BLUEPRINT_SYSTEM_PROMPT = """
     "future_a_spark": "Future A가 평범한 일상에서 뜻밖에 누리는 욕망의 조각"
   },
   "object_contrast": "오브제의 두 세계 물성 차이와 사소한 분기점",
-  "subtext_question": "첫 질문(P5_Q22)을 일상어로 치환한 대화와 주도권 역전 포인트",
   "ending_image": "4장 마지막 문장의 담백한 물리적 감각 엔딩",
   "chapters": [
     {"num": 1, "title": "짧고 건조한 소제목", "summary": "1장 핵심 장면과 감각 디테일"},
     {"num": 2, "title": "짧고 건조한 소제목", "summary": "2장 핵심 장면과 감각 디테일"},
-    {"num": 3, "title": "짧고 건조한 소제목", "summary": "3장 조우, 오브제 대비, 서브텍스트 대화와 시선의 역전"},
+    {"num": 3, "title": "짧고 건조한 소제목", "summary": "3장 조우, 오브제 대비, 시선의 역전"},
     {"num": 4, "title": "짧고 건조한 소제목", "summary": "4장 여운과 물리적 감각 엔딩"}
   ]
 }
@@ -136,7 +187,7 @@ FINAL_QUESTION_PROMPT = """
 
 
 # ─────────────────────────────────────────────────────────
-# 3. 숭고한 다크 아카이브 & 단행본 서체(Noto Serif KR + Gowun Batang) CSS
+# 2. 공통 다크 서재 & 단행본 명조 서체 CSS
 # ─────────────────────────────────────────────────────────
 render_html("""
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -144,220 +195,38 @@ render_html("""
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
-header[data-testid="stHeader"] {
-    background: transparent !important;
-}
-
-@keyframes slowPulse {
-    0%, 100% { opacity: 0.72; }
-    50% { opacity: 1; }
-}
-
-@keyframes dreamyFloat {
-    0%, 100% { transform: translateY(0px) rotate(0deg); filter: drop-shadow(0 0 12px rgba(212, 175, 115, 0.25)); }
-    50% { transform: translateY(-6px) rotate(1deg); filter: drop-shadow(0 0 22px rgba(230, 195, 135, 0.5)); }
-}
-
-@keyframes starTwinkle {
-    0%, 100% { opacity: 0.25; transform: scale(0.85); }
-    50% { opacity: 1; transform: scale(1.15); }
-}
+header[data-testid="stHeader"] { background: transparent !important; }
+.block-container { padding-top: 1.5rem !important; max-width: 720px !important; }
 
 @keyframes fadeInUp {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes pageTurnIn {
     0% { opacity: 0; transform: perspective(1200px) rotateY(-5deg) translateX(8px); }
     100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) translateX(0); }
 }
 
-/* 전체 배경 및 기본 명조 서체 */
 .stApp {
     background-color: #070605;
     background-image:
-        radial-gradient(ellipse 46% 55% at 50% 0%, rgba(212, 175, 115, 0.14) 0%, rgba(18, 14, 10, 0.45) 55%, rgba(7, 6, 5, 1) 100%);
+        radial-gradient(ellipse 46% 55% at 50% 0%, rgba(212, 175, 115, 0.12) 0%, rgba(18, 14, 10, 0.45) 55%, rgba(7, 6, 5, 1) 100%);
     color: #e6dfd5;
     font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif;
 }
 
-h1, h2, h3, h4, p, label, .stMarkdown p, .stRadio label, .stSelectbox label,
-.stTextInput label, .stTextArea label, .stNumberInput label, .stMultiSelect label,
-button, input, textarea {
+h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
     color: #e6dfd5 !important;
 }
 
-div[data-testid="stHorizontalBlock"] button {
-    padding: 0.48rem 0.35rem !important;
-    font-size: 0.84rem !important;
-    white-space: nowrap !important;
-    letter-spacing: -0.2px !important;
-    min-height: 40px !important;
-}
-
-/* 좌측 상단 픽토그램 */
-.dreamy-book-emblem {
-    position: fixed;
-    top: 54px;
-    left: max(28px, calc(50vw - 540px));
-    z-index: 999999;
-    width: 86px;
-    height: 86px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    animation: dreamyFloat 6s infinite ease-in-out;
-}
-.dreamy-book-emblem svg { width: 100%; height: 100%; overflow: visible; }
-.dreamy-book-emblem .twinkle-1 { animation: starTwinkle 3.2s infinite ease-in-out; transform-origin: center; }
-.dreamy-book-emblem .twinkle-2 { animation: starTwinkle 4.5s infinite ease-in-out 1.2s; transform-origin: center; }
-
-@media (max-width: 1120px) {
-    .dreamy-book-emblem {
-        position: relative;
-        top: 0;
-        left: 0;
-        width: 66px;
-        height: 66px;
-        margin: 4px auto 6px auto;
-    }
-}
-
-/* 입장 페이지 */
-.sublime-wrapper, .sublime-wrapper div, .sublime-wrapper span {
-    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
-}
-.sublime-wrapper {
-    position: relative;
-    background: linear-gradient(180deg, rgba(16, 14, 12, 0.96) 0%, rgba(9, 8, 7, 0.98) 100%);
-    border: 1px solid rgba(198, 163, 106, 0.28);
-    padding: 10px;
-    margin-top: 14px;
-    margin-bottom: 26px;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.95);
-    animation: fadeInUp 1s ease-out;
-}
-.sublime-inner-frame {
-    border: 1px solid rgba(198, 163, 106, 0.14);
-    padding: 0 0 46px 0;
-}
-.sublime-hero {
-    position: relative;
-    width: 100%;
-    height: 360px;
-    background-image:
-        linear-gradient(to bottom, rgba(7, 6, 5, 0.35) 0%, rgba(11, 9, 8, 0.74) 70%, #0b0908 100%),
-        url('https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1400&q=85');
-    background-size: cover;
-    background-position: center;
-    filter: grayscale(45%) contrast(110%);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 0 24px;
-}
-.brand-logo-img {
-    width: 210px;
-    max-width: 65vw;
-    height: auto;
-    filter: invert(0.92) sepia(0.14) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.85));
-    margin-bottom: 12px;
-}
-.sacred-geometry { margin-bottom: 18px; animation: slowPulse 5s infinite ease-in-out; }
-.sublime-kicker {
-    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
-    font-size: 0.78rem;
-    letter-spacing: 5px;
-    color: #b89f78 !important;
-    text-transform: uppercase;
-    margin-bottom: 10px;
-}
-.sublime-title {
-    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
-    font-size: 3.1rem;
-    font-weight: 400;
-    color: #f4ece0 !important;
-    letter-spacing: 9px;
-    margin-bottom: 10px;
-    text-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
-}
-.sublime-sub-brand {
-    font-size: 0.9rem;
-    color: #c9b79c !important;
-    letter-spacing: 3px;
-    font-weight: 300;
-}
-.sublime-divider {
-    width: 1px;
-    height: 40px;
-    background: linear-gradient(to bottom, rgba(198, 163, 106, 0.7), transparent);
-    margin: 16px auto;
-}
-.sublime-body-section { padding: 10px 36px 0 36px; text-align: center; }
-.sublime-epigraph {
-    font-size: 1.0rem;
-    color: #d6c8b4 !important;
-    line-height: 2.15;
-    margin: 0 auto 32px auto;
-    max-width: 640px;
-    font-weight: 300;
-    word-break: keep-all;
-}
-.sublime-prose {
-    font-size: 0.94rem;
-    color: #aba090 !important;
-    line-height: 2.2;
-    max-width: 640px;
-    margin: 0 auto 40px auto;
-    word-break: keep-all;
-}
-.pillar-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    margin: 0 auto 36px auto;
-    border-top: 1px solid rgba(198, 163, 106, 0.18);
-    border-bottom: 1px solid rgba(198, 163, 106, 0.18);
-    padding: 26px 10px;
-}
-.pillar-item { text-align: center; padding: 0 8px; }
-.pillar-num {
-    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
-    font-size: 0.78rem;
-    letter-spacing: 3px;
-    color: #b89867 !important;
-    margin-bottom: 8px;
-}
-.pillar-title { font-size: 0.94rem; color: #ebe2d5 !important; margin-bottom: 8px; font-weight: 500; }
-.pillar-desc { font-size: 0.81rem; color: #8f8475 !important; line-height: 1.75; word-break: keep-all; }
-
-.sublime-notice {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 18px 24px;
-    background: rgba(255, 255, 255, 0.015);
-    border-left: 2px solid rgba(198, 163, 106, 0.5);
-    text-align: left;
-    font-size: 0.84rem;
-    color: #9e9283 !important;
-    line-height: 1.9;
-    word-break: keep-all;
-}
-
-/* ─────────────────────────────────────────────────────────
-   단행본 크로키 표지 (고전 문학판 명조 타이포그래피)
-   ───────────────────────────────────────────────────────── */
+/* 단행본 크로키 표지 */
 .book-cover-outer, .book-cover-outer div, .book-cover-outer span {
     font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
 }
 .book-cover-outer {
     max-width: 390px;
-    margin: 18px auto 36px auto;
+    margin: 14px auto 36px auto;
     background-color: #ede7da;
     background-image:
         radial-gradient(circle at center, transparent 52%, rgba(110, 94, 72, 0.2) 100%),
@@ -375,7 +244,6 @@ div[data-testid="stHorizontalBlock"] button {
     border: 1px solid #a29580;
     padding: 30px 24px 24px 24px;
     text-align: center;
-    position: relative;
 }
 .book-series-brand {
     font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
@@ -396,7 +264,6 @@ div[data-testid="stHorizontalBlock"] button {
     margin-bottom: 24px;
 }
 .book-cover-title {
-    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
     font-size: 1.62rem;
     font-weight: 500;
     color: #1c1813 !important;
@@ -429,16 +296,13 @@ div[data-testid="stHorizontalBlock"] button {
     border-top: 1px solid #c2b6a1;
     padding-top: 14px;
     text-align: center;
-    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
     font-size: 0.82rem;
     font-weight: 400;
     color: #42392e !important;
     letter-spacing: 0.16em;
 }
 
-/* ─────────────────────────────────────────────────────────
-   펼쳐진 책 페이지 & 에필로그 (동일한 단행본 명조 서체)
-   ───────────────────────────────────────────────────────── */
+/* 펼쳐진 책 페이지 & 남겨진 질문 */
 .book-spread, .book-spread div, .book-spread span, .book-spread p {
     font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
     color: #211c16 !important;
@@ -488,7 +352,6 @@ div[data-testid="stHorizontalBlock"] button {
     line-height: 2.18;
     letter-spacing: -0.01em;
     text-align: justify;
-    white-space: normal;
     word-break: keep-all;
 }
 .book-bottom-ornament {
@@ -498,12 +361,9 @@ div[data-testid="stHorizontalBlock"] button {
     letter-spacing: 0.5em;
     color: #9b8e7b !important;
 }
-
-/* 에필로그 단 하나의 질문 카드 */
 .epilogue-intro {
     text-align: center;
     font-size: 0.97rem;
-    font-weight: 400;
     line-height: 2.15;
     color: #382f24 !important;
     margin: 8px auto 12px auto;
@@ -512,7 +372,6 @@ div[data-testid="stHorizontalBlock"] button {
 }
 .epilogue-q-box {
     font-size: 0.92rem;
-    font-weight: 400;
     color: #6b5d4c !important;
     margin-bottom: 20px;
     padding-bottom: 14px;
@@ -523,15 +382,27 @@ div[data-testid="stHorizontalBlock"] button {
     border-left: 2px solid #8c6d46;
     padding-left: 20px;
     font-size: 1.01rem;
-    font-weight: 400;
     line-height: 2.15;
     color: #201b15 !important;
-    white-space: normal;
     word-break: keep-all;
 }
 
-/* 입력창 & 버튼 스타일 */
-input, textarea, [data-baseweb="select"] > div {
+/* 로딩 중 책상 일러스트 */
+.desk-loading-frame {
+    max-width: 480px;
+    margin: 10px auto 20px auto;
+    border: 2px solid rgba(198, 163, 106, 0.35);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8);
+}
+.desk-loading-frame img {
+    width: 100%;
+    display: block;
+    image-rendering: pixelated;
+}
+
+input, textarea {
     background-color: #12100d !important;
     color: #f0e9df !important;
     border: 1px solid #2e261d !important;
@@ -547,12 +418,6 @@ button[kind="primary"] {
     font-weight: 500 !important;
     letter-spacing: 0.8px !important;
     padding: 0.65rem 1.2rem !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
-    transition: all 0.25s ease !important;
-}
-button[kind="primary"]:hover {
-    background: linear-gradient(135deg, #b38d54 0%, #82602b 100%) !important;
-    box-shadow: 0 6px 24px rgba(196, 159, 102, 0.35) !important;
 }
 button[kind="secondary"] {
     background-color: #14110e !important;
@@ -565,103 +430,41 @@ button[kind="secondary"]:hover {
 }
 
 @media (max-width: 640px) {
-    .sublime-body-section { padding: 10px 18px 0 18px; }
-    .sublime-title { font-size: 2.3rem; letter-spacing: 6px; }
-    .sublime-prose br.desktop-br { display: none; }
-    .pillar-grid { grid-template-columns: 1fr; gap: 20px; }
     .book-spread { padding: 28px 24px 30px 28px; }
     .book-body-text { font-size: 0.96rem; line-height: 2.05; text-align: left; }
 }
 </style>
-
-<div class="dreamy-book-emblem">
-    <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="60" cy="60" r="46" stroke="#c8a46e" stroke-width="0.6" stroke-opacity="0.3" stroke-dasharray="2 4"/>
-        <ellipse cx="60" cy="56" rx="48" ry="18" transform="rotate(-24 60 56)" stroke="#d8b884" stroke-width="0.9" stroke-opacity="0.55"/>
-        <ellipse cx="60" cy="56" rx="48" ry="18" transform="rotate(24 60 56)" stroke="#d8b884" stroke-width="0.9" stroke-opacity="0.55"/>
-        <g class="twinkle-1">
-            <path d="M60 14 L62.2 23.8 L72 26 L62.2 28.2 L60 38 L57.8 28.2 L48 26 L57.8 23.8 Z" fill="#f6e7c1" fill-opacity="0.9"/>
-            <circle cx="60" cy="26" r="2" fill="#ffffff"/>
-        </g>
-        <g class="twinkle-2">
-            <circle cx="28" cy="34" r="1.5" fill="#f4ece0"/>
-            <circle cx="92" cy="38" r="1.3" fill="#f4ece0"/>
-            <circle cx="82" cy="78" r="1.4" fill="#e3c998"/>
-        </g>
-        <path d="M60 54 C49 46, 33 45, 22 49 V81 C33 77, 49 78, 60 86 C71 78, 87 77, 98 81 V49 C87 45, 71 46, 60 54 Z"
-              fill="rgba(22, 18, 14, 0.85)" stroke="#e2c088" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M25 84 C35 80, 49 81, 60 89 C71 81, 85 80, 95 84" stroke="#b8945c" stroke-width="1.1" stroke-linecap="round"/>
-        <line x1="60" y1="38" x2="60" y2="86" stroke="#f4ece0" stroke-width="1.2" stroke-opacity="0.75"/>
-    </svg>
-</div>
 """)
 
 
 # ─────────────────────────────────────────────────────────
-# 4. 세션 상태 초기화
+# 3. 세션 상태 초기화
 # ─────────────────────────────────────────────────────────
-DEFAULT_KEYS = {
-    "p0_q1": "", "p0_q2": 25, "p0_q3": None, "p0_q4_type": None,
-    "p0_q4_custom": "", "p0_q4_detail": "", "p0_q5": "", "p0_q6": "", "p0_q7": "",
-    "p1_q1": None, "p1_q2": None, "p1_q3": None, "p1_q3_reason": "",
-    "p1_q4": None, "p1_q5": None, "p1_q6": [], "p1_q7": None,
-    "p1_q8": "", "p1_q9": "", "p1_q10": None, "p1_q10_reason": "",
-    "p2_q11": "", "p2_q12": "", "p2_q13": "", "p2_q14": None, "p2_q14_reason": "",
-    "p3_q15": "", "p3_q16": None, "p3_q17": "",
-    "p4_q18": "", "p4_q19": "", "p4_q20": None, "p4_q21": None,
-    "p5_q22": "", "p5_q23": "",
-}
-
-for k, default_val in DEFAULT_KEYS.items():
-    if k not in st.session_state:
-        st.session_state[k] = default_val
-    else:
-        st.session_state[k] = st.session_state[k]
-
 STATE_DEFAULTS = {
-    "entered": False,
     "reading_mode": False,
-    "current_step": 0,
-    "current_page": 1,
-    "scroll_to_top": False,
-    "scroll_to_book": False,
     "generate_trigger": False,
+    "last_game_ts": None,
+    "survey_payload": None,
+    "user_data_str": "",
     "blueprint": None,
     "chapters": {},
     "chapter_futures": {},
-    "user_data_str": "",
     "cover_b64": None,
     "cover_meta": None,
+    "current_page": 1,
     "epilogue_question": None,
     "epilogue_answer": None,
-    "step_warning": None,
+    "scroll_to_book": False,
+    "game_instance_id": 0,
 }
 for k, v in STATE_DEFAULTS.items():
     if k not in st.session_state:
         st.session_state[k] = v
 
-if st.session_state.scroll_to_top:
-    components.html(
-        "<script>window.parent.document.querySelector('section.main').scrollTo({top: 0, behavior: 'smooth'});</script>",
-        height=0,
-    )
-    st.session_state.scroll_to_top = False
-
 
 # ─────────────────────────────────────────────────────────
-# 5. 이미지 / 로고 / 표지 생성 헬퍼
+# 4. 표지 크로키 & 분할 소설 생성 함수
 # ─────────────────────────────────────────────────────────
-def get_logo_img_html(css_class="brand-logo-img"):
-    if not LOGO_PATH:
-        return ""
-    try:
-        with open(LOGO_PATH, "rb") as f:
-            b64 = base64.b64encode(f.read()).decode("utf-8")
-        return f'<img src="data:image/png;base64,{b64}" class="{css_class}" alt="unlived logo">'
-    except Exception:
-        return ""
-
-
 def crop_watermark_bytes(img_bytes):
     try:
         with Image.open(io.BytesIO(img_bytes)) as im:
@@ -679,17 +482,15 @@ def generate_custom_croquis_cover(cover_inputs: dict):
     raw_obj = cover_inputs["raw_obj"]
     raw_turning = cover_inputs["raw_turning"]
     raw_alt_life = cover_inputs["raw_alt_life"]
-    raw_free = cover_inputs["raw_free"]
     author_name = cover_inputs["author_name"]
 
     subject_en = None
-
     try:
         prompt_for_visual = (
             f"다음은 평행우주 단편소설의 핵심 소재입니다.\n"
             f"- 핵심 오브제(가장 중요): {raw_obj}\n"
             f"- 과거의 변곡점: {raw_turning}\n"
-            f"- 선택하지 않은 다른 삶: {raw_alt_life} / {raw_free}\n\n"
+            f"- 선택하지 않은 다른 삶: {raw_alt_life}\n\n"
             f"이 소설의 단행본 표지에 들어갈 '가장 임팩트 있고 절제된 흑백 연필 크로키 장면'을 영문 한 줄로 묘사해주세요.\n"
             f"조건:\n"
             f"1. 반드시 '핵심 오브제({raw_obj})'가 화면 중앙 클로즈업 피사체로 명확히 등장하고, 배경이나 그림자에 선택하지 않은 다른 삶의 공기가 은근히 겹쳐야 합니다.\n"
@@ -760,7 +561,6 @@ def generate_custom_croquis_cover(cover_inputs: dict):
 def render_book_cover_html(img_b64, meta, blueprint=None):
     if not meta:
         meta = {"author": "기록자"}
-
     novel_title = (
         blueprint.get("novel_title", "나의 가능세계")
         if isinstance(blueprint, dict)
@@ -794,9 +594,6 @@ def render_book_cover_html(img_b64, meta, blueprint=None):
     """
 
 
-# ─────────────────────────────────────────────────────────
-# 6. 분할 소설 생성 + 백그라운드 프리페칭 함수
-# ─────────────────────────────────────────────────────────
 def generate_blueprint_task(user_data_str: str) -> dict:
     res = client.models.generate_content(
         model="gemini-4-hydrogen",
@@ -807,13 +604,11 @@ def generate_blueprint_task(user_data_str: str) -> dict:
             thinking_config=types.ThinkingConfig(thinking_level="low"),
         ),
     )
-    raw = res.text.strip()
-    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE | re.DOTALL)
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", res.text.strip(), flags=re.IGNORECASE | re.DOTALL)
     data = json.loads(raw)
-
     if "chapters" not in data or len(data["chapters"]) < 4:
         data["chapters"] = [
-            {"num": 1, "title": "기척", "summary": "현재의 일상과 무의식적 습관의 도입"},
+            {"num": 1, "title": "기척", "summary": "현재의 일상과 무의식적 습관"},
             {"num": 2, "title": "건너편", "summary": "선택하지 않은 길과 오브제의 다른 상태"},
             {"num": 3, "title": "틈", "summary": "두 시간선의 조우와 시선의 역전"},
             {"num": 4, "title": "잔향", "summary": "공통점의 확인과 물리적 감각 엔딩"},
@@ -861,26 +656,25 @@ def schedule_next_chapter_prefetch(current_ch: int):
         return
 
     prev_tail = st.session_state.chapters[current_ch][-450:]
-    bp_copy = st.session_state.blueprint
-    user_data_copy = st.session_state.user_data_str
-
     executor = get_executor()
     st.session_state.chapter_futures[next_ch] = executor.submit(
-        generate_chapter_task, next_ch, bp_copy, user_data_copy, prev_tail
+        generate_chapter_task,
+        next_ch,
+        st.session_state.blueprint,
+        st.session_state.user_data_str,
+        prev_tail,
     )
 
 
 def ensure_chapter_loaded(ch_num: int) -> str:
     if ch_num in st.session_state.chapters:
         return st.session_state.chapters[ch_num]
-
     if ch_num in st.session_state.chapter_futures:
         with st.spinner("다음 장의 잉크가 마르는 중입니다..."):
             text = st.session_state.chapter_futures[ch_num].result()
             st.session_state.chapters[ch_num] = text
             del st.session_state.chapter_futures[ch_num]
             return text
-
     prev_tail = st.session_state.chapters.get(ch_num - 1, "")[-450:]
     with st.spinner("다음 장을 펼쳐 적고 있습니다..."):
         text = generate_chapter_task(
@@ -926,7 +720,7 @@ def build_download_text() -> str:
             if i - 1 < len(chapters_meta)
             else f"{i}"
         )
-        lines.append(f"{ch_title}")
+        lines.append(ch_title)
         lines.append("-" * 24)
         lines.append(st.session_state.chapters.get(i, ""))
         lines.append("")
@@ -939,256 +733,104 @@ def build_download_text() -> str:
     return "\n".join(lines)
 
 
-# ─────────────────────────────────────────────────────────
-# 7. 설문 유효성 & 성실도(50% 이상) 검증 함수
-# ─────────────────────────────────────────────────────────
-def is_sincere_text(val, min_len=2):
-    if not val or not isinstance(val, str):
-        return False
-    cleaned = val.strip()
-    if len(cleaned) < min_len:
-        return False
-    if re.fullmatch(r"[ㄱ-ㅎㅏ-ㅣ\W_]+", cleaned):
-        return False
-    if len(set(cleaned.replace(" ", ""))) == 1 and len(cleaned) >= 2:
-        return False
-    return True
-
-
-def check_part0_other_job_valid():
-    if st.session_state.p0_q4_type == "기타":
-        if not st.session_state.p0_q4_custom or not st.session_state.p0_q4_custom.strip():
-            return False
-    return True
-
-
-def evaluate_survey_sincerity():
-    s = st.session_state
-    q4_valid = (
-        is_sincere_text(s.p0_q4_custom, min_len=1)
-        if s.p0_q4_type == "기타"
-        else (s.p0_q4_type is not None)
-    )
-    part_checks = {
-        "I. 기본": [
-            is_sincere_text(s.p0_q1, min_len=1),
-            s.p0_q3 is not None,
-            q4_valid,
-            is_sincere_text(s.p0_q5, min_len=2),
-            is_sincere_text(s.p0_q6, min_len=2),
-            is_sincere_text(s.p0_q7, min_len=3),
-        ],
-        "II. 성향": [
-            s.p1_q1 is not None,
-            s.p1_q2 is not None,
-            s.p1_q3 is not None,
-            s.p1_q4 is not None,
-            s.p1_q5 is not None,
-            len(s.p1_q6) > 0,
-            s.p1_q7 is not None,
-            is_sincere_text(s.p1_q8, min_len=3),
-            is_sincere_text(s.p1_q9, min_len=3),
-            s.p1_q10 is not None,
-        ],
-        "III. 기억": [
-            is_sincere_text(s.p2_q11, min_len=4),
-            is_sincere_text(s.p2_q12, min_len=4),
-            is_sincere_text(s.p2_q13, min_len=2),
-            s.p2_q14 is not None,
-        ],
-        "IV. 미래": [
-            is_sincere_text(s.p3_q15, min_len=4),
-            s.p3_q16 is not None,
-            is_sincere_text(s.p3_q17, min_len=3),
-        ],
-        "V. 다른 길": [
-            is_sincere_text(s.p4_q18, min_len=4),
-            is_sincere_text(s.p4_q19, min_len=2),
-            s.p4_q20 is not None,
-            s.p4_q21 is not None,
-        ],
-        "VI. 조우": [
-            is_sincere_text(s.p5_q22, min_len=3),
-            is_sincere_text(s.p5_q23, min_len=2),
-        ],
-    }
-
-    total_items, filled_items, weak_parts = 0, 0, []
-    for part_name, results in part_checks.items():
-        part_total = len(results)
-        part_filled = sum(1 for r in results if r)
-        total_items += part_total
-        filled_items += part_filled
-        if part_filled < (part_total / 2):
-            weak_parts.append(part_name)
-
-    ratio = filled_items / total_items if total_items > 0 else 0.0
-    return ratio, filled_items, total_items, weak_parts
-
-
-def go_to_step(step_idx):
-    if st.session_state.current_step == 0 and step_idx > 0:
-        if not check_part0_other_job_valid():
-            st.session_state.step_warning = (
-                "⚠️ '4. 현재 하고 있는 일'에서 '기타'를 선택하셨습니다. "
-                "아래 칸에 현재 하고 있는 일을 직접 입력하셔야 다음 단계로 넘어갈 수 있습니다."
-            )
-            return
-    st.session_state.step_warning = None
-    st.session_state.current_step = step_idx
-    st.session_state.scroll_to_top = True
-
-
-def clear_novel_state():
+def reset_to_game():
+    st.session_state.reading_mode = False
+    st.session_state.generate_trigger = False
     st.session_state.blueprint = None
     st.session_state.chapters = {}
     st.session_state.chapter_futures = {}
     st.session_state.cover_b64 = None
     st.session_state.cover_meta = None
+    st.session_state.current_page = 1
     st.session_state.epilogue_question = None
     st.session_state.epilogue_answer = None
-    st.session_state.current_page = 1
-
-
-def reset_all():
-    for k, default_val in DEFAULT_KEYS.items():
-        st.session_state[k] = default_val
-    clear_novel_state()
-    st.session_state.reading_mode = False
-    st.session_state.current_step = 0
-    st.session_state.generate_trigger = False
-    st.session_state.step_warning = None
-    st.session_state.scroll_to_top = True
+    st.session_state.game_instance_id += 1
 
 
 # ─────────────────────────────────────────────────────────
-# [화면 A] 입장 페이지 (unlived 브랜딩)
+# 5. 메인 라우팅: [모드 1] 픽셀 RPG 게임 <-> [모드 2] 단행본 열람실
 # ─────────────────────────────────────────────────────────
-if not st.session_state.entered:
-    logo_html = get_logo_img_html("brand-logo-img")
-    hero_brand_block = (
-        f'{logo_html}<div class="sublime-sub-brand">아직 살지 못한 나의 가능세계</div>'
-        if logo_html
-        else """
-        <div class="sacred-geometry">
-            <svg width="64" height="64" viewBox="0 0 68 68" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="34" cy="34" r="30" stroke="#c8a46e" stroke-width="0.7" stroke-opacity="0.55"/>
-                <circle cx="26" cy="34" r="18" stroke="#e3c998" stroke-width="0.9" stroke-opacity="0.8"/>
-                <circle cx="42" cy="34" r="18" stroke="#e3c998" stroke-width="0.9" stroke-opacity="0.8"/>
-                <line x1="34" y1="0" x2="34" y2="68" stroke="#c8a46e" stroke-width="0.7" stroke-opacity="0.6"/>
-                <circle cx="34" cy="21" r="2" fill="#f4ece0"/>
-                <circle cx="34" cy="47" r="2" fill="#f4ece0"/>
-            </svg>
-        </div>
-        <div class="sublime-kicker">ARCHIVE OF POSSIBLE WORLDS</div>
-        <div class="sublime-title">unlived</div>
-        <div class="sublime-sub-brand">아직 살지 못한 나의 가능세계</div>
-        """
+desk_book_uri = load_asset_data_uri("desk_book.png", max_size=640)
+
+if not st.session_state.reading_mode:
+    logo_uri = load_asset_data_uri("logo.png", max_size=480)
+    bookworm_uri = load_asset_data_uri("bookworm.png", remove_white_bg=True, max_size=256)
+    library_bg_uri = load_asset_data_uri("library_bg.png", max_size=640)
+
+    game_result = unlived_game_component(
+        logo_uri=logo_uri,
+        bookworm_uri=bookworm_uri,
+        library_bg_uri=library_bg_uri,
+        desk_book_uri=desk_book_uri,
+        key=f"unlived_ds_{st.session_state.game_instance_id}",
     )
 
-    intro_html = f"""
-    <div class="sublime-wrapper">
-        <div class="sublime-inner-frame">
-            <div class="sublime-hero">
-                {hero_brand_block}
-            </div>
-            <div class="sublime-divider"></div>
-            <div class="sublime-body-section">
-                <div class="sublime-epigraph">
-                    “선택되지 않은 시간은 사라지지 않는다.<br>
-                    다만 우리가 건너지 않은 강 건너편에서, 다른 이름으로 흐르고 있을 뿐이다.”
-                </div>
-                <div class="sublime-prose">
-                    한 사람의 생은 무수한 선택의 기록이자,<br class="desktop-br">
-                    동시에 그만큼 남겨진 가능성들의 총합입니다.<br><br>
-                    <b>unlived</b>는 당신이 지나온 기억의 변곡점과 오래 간직한 사물,<br class="desktop-br">
-                    그리고 미처 선택하지 않았던 열망을 단서 삼아<br class="desktop-br">
-                    <b>지금의 내가 걸어갈 미래</b>와 <b>다른 길을 택한 나</b>의 조우를<br class="desktop-br">
-                    한 권의 단편소설로 엮어냅니다.
-                </div>
-                <div class="pillar-grid">
-                    <div class="pillar-item">
-                        <div class="pillar-num">I · OBJECT</div>
-                        <div class="pillar-title">기억의 사물</div>
-                        <div class="pillar-desc">오래 간직한 물건과 무의식적 습관이 두 세계를 잇는 표식이 됩니다.</div>
-                    </div>
-                    <div class="pillar-item">
-                        <div class="pillar-num">II · READING</div>
-                        <div class="pillar-title">한 장씩 펼치는 기록</div>
-                        <div class="pillar-desc">맞춤형 흑백 크로키 표지 아래, 이야기를 책장 넘기듯 읽어 내려갑니다.</div>
-                    </div>
-                    <div class="pillar-item">
-                        <div class="pillar-num">III · QUESTION</div>
-                        <div class="pillar-title">마지막 질문</div>
-                        <div class="pillar-desc">책장이 덮이기 전, 건너편의 나에게 직접 단 하나의 질문을 건넬 수 있습니다.</div>
-                    </div>
-                </div>
-                <div class="sublime-notice">
-                    - 총 6개 장(23개 문항)으로 이루어져 있으며, <b>최소 절반(50%) 이상의 문항</b>을 채워주셔야 집필이 시작됩니다.<br>
-                    - 추상적인 단어보다 <b>구체적인 사물의 형태, 계절의 공기, 공간의 소리와 촉감</b>을 적어주실수록 밀도 높은 단편소설이 완성됩니다.<br>
-                    - 모든 응답은 소설 생성 즉시 휘발되며 별도로 저장되지 않습니다.
-                </div>
-            </div>
-        </div>
-    </div>
-    """
-    render_html(intro_html)
+    if isinstance(game_result, dict) and game_result.get("ts"):
+        if game_result["ts"] != st.session_state.last_game_ts:
+            st.session_state.last_game_ts = game_result["ts"]
+            st.session_state.survey_payload = game_result
+            st.session_state.reading_mode = True
+            st.session_state.generate_trigger = True
+            st.rerun()
 
-    if st.button("서재로 들어서기", type="primary", use_container_width=True):
-        st.session_state.entered = True
-        st.session_state.scroll_to_top = True
-        st.rerun()
-
-
-# ─────────────────────────────────────────────────────────
-# [화면 C] 단행본 열람실 (표지 + 한 장씩 책 넘김 + 마지막 질문)
-# ─────────────────────────────────────────────────────────
-elif st.session_state.reading_mode or st.session_state.generate_trigger:
+else:
     top_l, top_r = st.columns([3, 1])
     with top_l:
         render_html(
-            "<div style='font-family:Cormorant Garamond, Noto Serif KR, serif; font-size:1.55rem; letter-spacing:5px; color:#f4ece0; padding-top:2px;'>unlived</div>"
+            "<div style='font-family:Cormorant Garamond, Noto Serif KR, serif; font-size:1.55rem; letter-spacing:5px; color:#f4ece0;'>unlived</div>"
             "<div style='font-size:0.78rem; color:#9e9283; margin-top:-2px;'>아직 살지 못한 나의 가능세계</div>"
         )
     with top_r:
-        if st.button("설문으로", use_container_width=True):
-            st.session_state.reading_mode = False
-            st.session_state.scroll_to_top = True
+        if st.button("운동장으로", use_container_width=True):
+            reset_to_game()
             st.rerun()
 
+    # 소설 최초 생성 (설계도 + 크로키 표지 병렬 -> 1장 즉시 집필 -> 2장 프리페칭)
     if st.session_state.generate_trigger:
         st.session_state.generate_trigger = False
-        clear_novel_state()
-        s = st.session_state
+        st.session_state.blueprint = None
+        st.session_state.chapters = {}
+        st.session_state.chapter_futures = {}
+        st.session_state.cover_b64 = None
+        st.session_state.epilogue_question = None
+        st.session_state.epilogue_answer = None
+        st.session_state.current_page = 1
 
-        final_job_type = (
-            s.p0_q4_custom.strip() if s.p0_q4_type == "기타" else s.p0_q4_type
+        p = st.session_state.survey_payload or {}
+        final_job = (
+            p.get("p0_q4_custom", "").strip()
+            if p.get("p0_q4_type") == "기타"
+            else p.get("p0_q4_type", "")
         )
+        p1_q6_str = ", ".join(p.get("p1_q6", [])) if isinstance(p.get("p1_q6"), list) else str(p.get("p1_q6", ""))
+
         user_data = f"""
-        [PART 0] 이름: {s.p0_q1} / 나이: {s.p0_q2} / 성별: {s.p0_q3} / 현재 일: {final_job_type}({s.p0_q4_detail}) / 전공: {s.p0_q5} / 거주지: {s.p0_q6} / 현재 한 문장: {s.p0_q7}
-        [PART 1] 편안한 공간(P1_Q1): {s.p1_q1} / 문제해결(P1_Q2): {s.p1_q2} / 선택기준(P1_Q3): {s.p1_q3}({s.p1_q3_reason}) / 관계모습(P1_Q4): {s.p1_q4} / 방어기제(P1_Q5): {s.p1_q5} / 핵심가치(P1_Q6): {', '.join(s.p1_q6)} / 결핍(P1_Q7): {s.p1_q7} / 열망(P1_Q8): {s.p1_q8} / 타인시선차이(P1_Q9): {s.p1_q9} / 중요한사람(P1_Q10): {s.p1_q10}({s.p1_q10_reason})
-        [PART 2] 변곡점(P2_Q11): {s.p2_q11} / 성취기억(P2_Q12): {s.p2_q12} / 오브제(P2_Q13): {s.p2_q13} / 성장흔적(P2_Q14): {s.p2_q14}({s.p2_q14_reason})
-        [PART 3] 현재목표(P3_Q15): {s.p3_q15} / 두려움(P3_Q16): {s.p3_q16} / 잃고싶지않은가치(P3_Q17): {s.p3_q17}
-        [PART 4] 숨겨진욕망(P4_Q18): {s.p4_q18} / 제약없는선택(P4_Q19): {s.p4_q19} / 가장큰차이(P4_Q20): {s.p4_q20} / 가능세계나이(P4_Q21): {s.p4_q21}
-        [PART 5] 첫질문(P5_Q22): {s.p5_q22} / 공통점(P5_Q23): {s.p5_q23}
+        [PART 0] 이름: {p.get('p0_q1','')} / 나이: {p.get('p0_q2',25)} / 성별: {p.get('p0_q3','')} / 현재 일: {final_job}({p.get('p0_q4_detail','')}) / 전공: {p.get('p0_q5','')} / 거주지: {p.get('p0_q6','')} / 현재 한 문장: {p.get('p0_q7','')}
+        [PART 1] 편안한 공간(P1_Q1): {p.get('p1_q1','')} / 문제해결(P1_Q2): {p.get('p1_q2','')} / 선택기준(P1_Q3): {p.get('p1_q3','')}({p.get('p1_q3_reason','')}) / 관계모습(P1_Q4): {p.get('p1_q4','')} / 방어기제(P1_Q5): {p.get('p1_q5','')} / 핵심가치(P1_Q6): {p1_q6_str} / 결핍(P1_Q7): {p.get('p1_q7','')} / 가장 뭉클했던 순간(P1_Q8): {p.get('p1_q8','')} / 타인시선차이(P1_Q9): {p.get('p1_q9','')} / 중요한사람(P1_Q10): {p.get('p1_q10','')}({p.get('p1_q10_reason','')})
+        [PART 2] 변곡점(P2_Q11): {p.get('p2_q11','')} / 오브제(P2_Q13): {p.get('p2_q13','')} / 성장흔적(P2_Q14): {p.get('p2_q14','')}({p.get('p2_q14_reason','')})
+        [PART 3] 현재목표(P3_Q15): {p.get('p3_q15','')} / 두려움(P3_Q16): {p.get('p3_q16','')} / 잃고싶지않은가치(P3_Q17): {p.get('p3_q17','')}
+        [PART 4] 제약 없는 숨겨진 삶(P4_Q18): {p.get('p4_q18','')} / 가장큰차이(P4_Q20): {p.get('p4_q20','')} / 가능세계나이(P4_Q21): {p.get('p4_q21','')}
+        [PART 5] 공통점(P5_Q23): {p.get('p5_q23','')}
         """
         st.session_state.user_data_str = user_data
 
         cover_inputs = {
-            "raw_obj": s.p2_q13.strip() if s.p2_q13 and s.p2_q13.strip() else "오래된 은반지와 열쇠",
-            "raw_turning": s.p2_q11.strip() if s.p2_q11 and s.p2_q11.strip() else "",
-            "raw_alt_life": s.p4_q18.strip() if s.p4_q18 and s.p4_q18.strip() else "",
-            "raw_free": s.p4_q19.strip() if s.p4_q19 and s.p4_q19.strip() else "",
-            "author_name": s.p0_q1.strip() if s.p0_q1 and s.p0_q1.strip() else "무명(無名)",
+            "raw_obj": (p.get("p2_q13") or "").strip() or "오래된 은반지와 열쇠",
+            "raw_turning": (p.get("p2_q11") or "").strip(),
+            "raw_alt_life": (p.get("p4_q18") or "").strip(),
+            "author_name": (p.get("p0_q1") or "").strip() or "무명(無名)",
         }
 
-        status_box = st.status("가능세계의 첫 페이지를 여는 중입니다...", expanded=True)
+        if desk_book_uri:
+            render_html(f'<div class="desk-loading-frame"><img src="{desk_book_uri}" alt="책상 위 책"></div>')
+
+        status_box = st.status("책벌레가 꺼내온 책의 첫 장을 펼치는 중입니다...", expanded=True)
         stage_text = status_box.empty()
         stage_prog = status_box.progress(15)
 
         try:
             executor = get_executor()
-            stage_text.write("서사의 결을 정리하고 표지를 준비하고 있습니다...")
+            stage_text.write("서사의 결을 정리하고 단행본 표지를 준비하고 있습니다...")
 
             bp_future = executor.submit(generate_blueprint_task, user_data)
             cover_future = executor.submit(generate_custom_croquis_cover, cover_inputs)
@@ -1197,43 +839,35 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             st.session_state.blueprint = blueprint
 
             stage_prog.progress(55)
-            stage_text.write(f"《{blueprint.get('novel_title', '나의 가능세계')}》의 첫 장을 적어 내려가고 있습니다...")
+            stage_text.write(f"《{blueprint.get('novel_title', '나의 가능세계')}》의 첫 장을 펼쳐 적고 있습니다...")
 
             ch1_text = generate_chapter_task(1, blueprint, user_data, "")
             st.session_state.chapters[1] = ch1_text
 
             stage_prog.progress(90)
-            stage_text.write("표지를 제본하고 책장을 펼칩니다...")
-
             cover_b64, cover_meta = cover_future.result()
             st.session_state.cover_b64 = cover_b64
             st.session_state.cover_meta = cover_meta
 
             schedule_next_chapter_prefetch(1)
-
             stage_prog.progress(100)
             status_box.update(label="첫 장이 펼쳐졌습니다.", state="complete", expanded=False)
-
-            st.session_state.reading_mode = True
-            st.session_state.current_page = 1
             st.rerun()
 
         except Exception as e:
             status_box.update(label="생성 중 오류가 발생했습니다.", state="error", expanded=True)
             st.error(f"서버 응답 오류: {e}")
-            if st.button("설문으로 돌아가기", use_container_width=True):
-                st.session_state.reading_mode = False
+            if st.button("다시 시도하기", type="primary", use_container_width=True):
+                st.session_state.generate_trigger = True
                 st.rerun()
             st.stop()
 
+    # 단행본 열람실 렌더링
     bp = st.session_state.blueprint
     if bp:
-        # 1) 상단: 맞춤형 흑백 크로키 표지
         render_html(
             render_book_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
         )
-
-        # 책장 넘김 시 스크롤 도착 앵커
         render_html('<div id="book-reader-anchor"></div>')
 
         if st.session_state.scroll_to_book:
@@ -1251,7 +885,6 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
         page = st.session_state.current_page
         safe_book_title = html.escape(bp.get("novel_title", "나의 가능세계"))
 
-        # ── 본문 장 (총 페이지 수 미표시) ──
         if 1 <= page <= 4:
             ch_text = ensure_chapter_loaded(page)
             schedule_next_chapter_prefetch(page)
@@ -1287,7 +920,6 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
                     st.session_state.scroll_to_book = True
                     st.rerun()
 
-        # ── 에필로그: 남겨진 질문 (단 1회 문구 제거, 동일한 단행본 명조 서체) ──
         else:
             if not st.session_state.epilogue_answer:
                 render_html(
@@ -1377,226 +1009,12 @@ elif st.session_state.reading_mode or st.session_state.generate_trigger:
             st.markdown(f"**• 일상 속 숨은 조각 (Future A):** {irony.get('future_a_spark', '')}")
             st.markdown(f"**• 오브제의 두 가지 세월:** {bp.get('object_contrast', '')}")
 
-        res_c1, res_c2, res_c3 = st.columns(3)
+        res_c1, res_c2 = st.columns(2)
         with res_c1:
-            if st.button("설문 답변 수정", use_container_width=True):
-                st.session_state.reading_mode = False
-                st.session_state.scroll_to_top = True
-                st.rerun()
-        with res_c2:
-            if st.button("같은 답변으로 다시 열기", use_container_width=True):
+            if st.button("같은 답변으로 다른 소설 열기", use_container_width=True):
                 st.session_state.generate_trigger = True
                 st.rerun()
-        with res_c3:
-            if st.button("처음부터 다시 하기", use_container_width=True):
-                reset_all()
+        with res_c2:
+            if st.button("처음부터 다시 플레이하기", use_container_width=True):
+                reset_to_game()
                 st.rerun()
-
-
-# ─────────────────────────────────────────────────────────
-# [화면 B] 6단계 설문 페이지
-# ─────────────────────────────────────────────────────────
-else:
-    top_col1, top_col2 = st.columns([3, 1])
-    with top_col1:
-        render_html(
-            "<div style='font-family:Cormorant Garamond, Noto Serif KR, serif; font-size:1.95rem; letter-spacing:5px; color:#f4ece0; margin-bottom:2px;'>unlived</div>"
-            "<div style='font-size:0.84rem; color:#9e9283; margin-bottom:10px;'>지금의 내가 계속 걸어간 미래와, 다른 선택을 했다면 존재했을 나</div>"
-        )
-    with top_col2:
-        if st.session_state.blueprint:
-            if st.button("내 소설 다시 보기", type="primary", use_container_width=True):
-                st.session_state.reading_mode = True
-                st.session_state.scroll_to_top = True
-                st.rerun()
-        else:
-            if st.button("표지로 돌아가기", use_container_width=True):
-                st.session_state.entered = False
-                st.session_state.scroll_to_top = True
-                st.rerun()
-
-    with st.expander("🎧 서재 배경음악 (BGM) 열기"):
-        st.audio(
-            "https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3",
-            format="audio/mp3",
-        )
-        st.caption("재생 버튼을 누르면 설문을 작성하는 동안 잔잔한 배경음악이 흐릅니다.")
-
-    PART_TITLES = [
-        "I. 기본",
-        "II. 성향",
-        "III. 기억",
-        "IV. 미래",
-        "V. 다른 길",
-        "VI. 조우",
-    ]
-
-    nav_cols = st.columns(6)
-    for idx, title in enumerate(PART_TITLES):
-        with nav_cols[idx]:
-            btn_type = "primary" if st.session_state.current_step == idx else "secondary"
-            if st.button(title, key=f"nav_{idx}", type=btn_type, use_container_width=True):
-                go_to_step(idx)
-                st.rerun()
-
-    st.progress((st.session_state.current_step + 1) / len(PART_TITLES))
-    st.markdown("---")
-
-    if st.session_state.step_warning:
-        st.warning(st.session_state.step_warning)
-
-    step = st.session_state.current_step
-
-    if step == 0:
-        st.subheader("PART 0. 지금의 나")
-        st.text_input("1. 소설 속에서 사용할 이름 / 닉네임", placeholder="예: 이선민", key="p0_q1")
-        col1, col2 = st.columns(2)
-        with col1:
-            st.number_input("2. 현재 나이", min_value=10, max_value=100, key="p0_q2")
-        with col2:
-            st.selectbox(
-                "3. 성별",
-                ["남성", "여성", "기타", "답하고 싶지 않음"],
-                index=None,
-                placeholder="선택해주세요",
-                key="p0_q3",
-            )
-
-        st.selectbox(
-            "4. 현재 하고 있는 일",
-            ["대학생", "직장인", "취업 준비 중", "프리랜서", "자영업", "기타"],
-            index=None,
-            placeholder="선택해주세요",
-            key="p0_q4_type",
-        )
-        if st.session_state.p0_q4_type == "기타":
-            st.text_input(
-                "현재 하고 있는 일을 직접 입력해주세요.",
-                placeholder="현재 하고 있는 일을 직접 입력해주세요.",
-                key="p0_q4_custom",
-            )
-
-        st.text_input("4-1. 구체적인 일상이나 역할", placeholder="예: 학업과 취업 준비 병행 중", key="p0_q4_detail")
-        st.text_input("5. 전공 또는 가장 오래 공부한 분야", placeholder="예: 경영학", key="p0_q5")
-        st.text_input("6. 현재 살고 있는 곳 (국가와 도시)", placeholder="예: 대한민국 서울", key="p0_q6")
-        st.text_input("7. 지금의 내 삶을 한 문장으로 표현한다면?", placeholder="예: 열심히는 하지만 약간의 회의감이 든다.", key="p0_q7")
-
-    elif step == 1:
-        st.subheader("PART 1. 나는 어떤 사람인가?")
-        st.radio("1. 지친 하루의 끝, 가장 편안한 공간은?", [
-            "A. 익숙한 사람들의 대화와 웃음소리가 들리는 거실",
-            "B. 햇살과 음악이 흐르는 조용한 나만의 방",
-            "C. 좋아하는 일에 몰입할 수 있는 작업실",
-            "D. 낯선 풍경과 새로운 사람들을 만날 수 있는 거리",
-        ], index=None, key="p1_q1")
-        st.radio("2. 문제 발생 시 가장 먼저 하는 행동은?", [
-            "A. 상황을 분석하고 해결 방법을 체계적으로 정리한다.",
-            "B. 일단 행동하며 해결책을 찾아 나간다.",
-            "C. 주변 사람들과 이야기하며 의견을 구한다.",
-            "D. 잠시 거리를 두고 혼자 생각을 정리한다.",
-        ], index=None, key="p1_q2")
-        st.radio("3. 두 가지 길 중 하나만 선택해야 한다면?", [
-            "A. 안정적이고 예측 가능하지만 익숙한 길",
-            "B. 불확실하지만 새로운 가능성이 열려 있는 길",
-        ], index=None, key="p1_q3")
-        st.text_input("3-1. 그 길을 선택한 이유 (선택사항)", key="p1_q3_reason")
-        st.radio("4. 여러 사람과 함께 있을 때 나는?", [
-            "A. 먼저 말을 꺼내고 분위기를 이끄는 사람",
-            "B. 다른 사람의 이야기를 듣고 공감하는 사람",
-            "C. 상황을 정리하고 방향을 제시하는 사람",
-            "D. 조용히 지켜보지만 가까운 사람에게는 다른 모습을 보여주는 사람",
-        ], index=None, key="p1_q4")
-        st.radio("5. 크게 상처받거나 실망했을 때 나는?", [
-            "A. 감정을 직접 표현하고 상대방과 대화한다.",
-            "B. 혼자 시간을 보내며 감정을 정리한다.",
-            "C. 아무렇지 않은 척하며 평소처럼 행동한다.",
-            "D. 상대방과 거리를 두고 관계를 다시 생각한다.",
-        ], index=None, key="p1_q5")
-        st.multiselect(
-            "6. 가장 중요한 것 3개를 순서대로 선택해주세요.",
-            ["자유와 독립성", "성취와 성장", "안정과 평온", "사랑과 깊은 유대", "인정과 명예", "새로운 경험과 자극", "경제적 풍요", "온전한 나만의 시간"],
-            max_selections=3,
-            placeholder="최대 3개까지 선택해주세요",
-            key="p1_q6",
-        )
-        st.radio("7. 타인과의 관계에서 가장 견디기 힘든 순간은?", [
-            "A. 나의 선택과 자유를 통제하려 할 때",
-            "B. 나의 존재나 노력이 인정받지 못할 때",
-            "C. 신뢰했던 사람이 약속을 어기거나 거짓말할 때",
-            "D. 소중한 사람에게 외면받거나 멀어졌다고 느낄 때",
-            "E. 나의 감정이나 생각을 이해받지 못할 때",
-        ], index=None, key="p1_q7")
-        st.text_input("8. 가장 깊은 행복이나 뭉클함을 느끼는 순간은?", placeholder="예: 오랫동안 노력한 일이 결실을 맺었을 때", key="p1_q8")
-        st.text_input("9. 주변이 보는 나와 실제 나의 차이는?", placeholder="예: 겉으로는 계획적으로 보이지만 속으로는 즉흥적인 낭만을 바람", key="p1_q9")
-        st.selectbox("10. 현재 삶에서 가장 중요한 사람은?", ["A. 가족", "B. 연인", "C. 친구", "D. 동료", "E. 나 자신", "F. 기타"], index=None, placeholder="선택해주세요", key="p1_q10")
-        st.text_input("10-1. 그 사람이 중요한 이유", key="p1_q10_reason")
-
-    elif step == 2:
-        st.subheader("PART 2. 나를 만든 기억과 선택")
-        st.text_area("11. 지금의 나를 만든 과거의 한 장면과 그 이후의 변화는?", key="p2_q11")
-        st.text_area("12. 스스로가 가장 자랑스러웠던 순간과 그 이유는?", key="p2_q12")
-        st.text_input("13. 오랫동안 간직하고 있는 물건과 그 기억은?", placeholder="예: 오래된 편지, 여행지 기념품, 낡은 필름 카메라", key="p2_q13")
-        st.selectbox("14. 과거와 비교해 가장 크게 달라진 점은?", [
-            "A. 삶에서 중요하게 생각하는 가치", "B. 사람들과 관계를 맺는 방식",
-            "C. 실패와 도전을 받아들이는 태도", "D. 꿈과 미래에 대한 생각", "E. 감정을 표현하고 다루는 방식",
-        ], index=None, placeholder="선택해주세요", key="p2_q14")
-        st.text_input("14-1. 어떤 계기로 달라졌나요?", key="p2_q14_reason")
-
-    elif step == 3:
-        st.subheader("PART 3. 지금의 내가 향하는 미래 (Future A)")
-        st.text_area("15. 지금 가장 이루고 싶은 목표와 그를 위한 노력은?", key="p3_q15")
-        st.radio("16. 미래를 생각할 때 가장 두려운 것은?", [
-            "A. 원하는 목표를 이루지 못하는 것", "B. 경제적으로 불안정해지는 것",
-            "C. 중요한 사람들과 멀어지는 것", "D. 타인의 기대에 맞추다 나 자신을 잃는 것",
-            "E. 도전하지 않은 채 후회하는 것",
-        ], index=None, key="p3_q16")
-        st.text_input("17. 시간이 흘러도 절대 잃고 싶지 않은 나의 모습은?", key="p3_q17")
-
-    elif step == 4:
-        st.subheader("PART 4. 선택하지 않은 길 (Future B)")
-        st.text_area("18. 현실적으로 어렵지만 한 번쯤 살아보고 싶은 삶과 그 이유는?", key="p4_q18")
-        st.text_input("19. 모든 제약이 사라진다면 가장 먼저 무엇을 해보고 싶나요?", key="p4_q19")
-        st.radio("20. 다른 선택을 한 삶에서 가장 크게 달라졌을 것은?", [
-            "A. 직업과 사회적 역할", "B. 살아가는 장소와 환경", "C. 인간관계와 소중한 사람들",
-            "D. 성격과 가치관", "E. 일상과 생활 방식",
-        ], index=None, key="p4_q20")
-        st.selectbox("21. 몇 살의 나를 만나보고 싶나요?", ["지금과 비슷한 나이", "20대 후반", "30대", "40대", "50대", "60대 이상"], index=None, placeholder="선택해주세요", key="p4_q21")
-
-    elif step == 5:
-        st.subheader("PART 5. 두 세계가 만나는 순간")
-        st.text_input("22. 다른 선택을 한 나와 마주 앉는다면 가장 먼저 무엇을 물어보고 싶나요?", key="p5_q22")
-        st.text_input("23. 아무리 다른 삶을 살았더라도 똑같이 남아 있을 모습은?", key="p5_q23")
-
-    st.markdown("---")
-
-    btn_col1, btn_col2 = st.columns(2)
-    with btn_col1:
-        if step > 0:
-            if st.button("← 이전 장으로", use_container_width=True):
-                go_to_step(step - 1)
-                st.rerun()
-    with btn_col2:
-        if step < 5:
-            if st.button(f"다음 장으로 ({PART_TITLES[step + 1]}) →", type="primary", use_container_width=True):
-                go_to_step(step + 1)
-                st.rerun()
-        else:
-            if st.button("나의 가능세계 책 펼치기", type="primary", use_container_width=True):
-                if not check_part0_other_job_valid():
-                    st.warning(
-                        "⚠️ **PART 0의 '4. 현재 하고 있는 일'**에서 **'기타'**를 선택하셨으나 내용을 입력하지 않으셨습니다. "
-                        "PART 0으로 돌아가 현재 하고 있는 일을 직접 입력해 주세요."
-                    )
-                else:
-                    ratio, filled_cnt, total_cnt, weak_parts = evaluate_survey_sincerity()
-                    if ratio < 0.5:
-                        weak_str = ", ".join(weak_parts) if weak_parts else "전체 파트"
-                        st.error(
-                            f"**아직 가능세계의 기록을 엮기에 단서가 부족합니다.** (현재 성실 답변율: **{int(ratio * 100)}%** / 최소 **50%** 필요)\n\n"
-                            f"비어 있거나 단답으로 작성된 문항이 많으면 소설이 생성되지 않습니다. "
-                            f"특히 **[{weak_str}]**의 빈칸이나 짧은 답변을 조금만 더 구체적으로 채워주시길 부탁드립니다."
-                        )
-                    else:
-                        st.session_state.generate_trigger = True
-                        st.session_state.reading_mode = True
-                        st.rerun()
