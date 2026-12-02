@@ -74,7 +74,6 @@
     cursor: pointer;
   }
 
-  /* 지역명 슬라이드 배너 */
   .area-toast {
     position: absolute;
     top: 10px;
@@ -94,7 +93,6 @@
   .area-toast-title { font-size: 13px; color: #1f1912; letter-spacing: 0.5px; }
   .area-toast-sub { font-size: 10px; color: #75614a; letter-spacing: 1px; margin-top: 1px; }
 
-  /* 라이브 타이틀 오버레이 */
   .title-overlay {
     position: absolute;
     inset: 0;
@@ -153,7 +151,6 @@
     50% { opacity: 1; }
   }
 
-  /* 밤 캠퍼스 엔딩 크레딧 오버레이 */
   .ending-overlay {
     position: absolute;
     inset: 0;
@@ -175,7 +172,6 @@
   .end-line { font-size: 13px; color: #a89c8b; line-height: 1.85; margin-bottom: 26px; }
   .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 
-  /* 문자 알림 팝업 */
   .sms-banner {
     position: absolute;
     top: 10px;
@@ -284,7 +280,6 @@
   }
   .action-btn:active { transform: scale(0.94); }
 
-  /* 20권 꼬마 책장 게이지 */
   .bookshelf-gauge {
     display: none;
     background: #17120e;
@@ -324,7 +319,6 @@
   }
   @keyframes bookPop { 0% { transform: translateY(-6px); opacity: 0.4; } 100% { transform: translateY(0); opacity: 1; } }
 
-  /* RPG 대화 / 설문 패널 */
   .dialogue-panel { display: none; flex-direction: column; gap: 9px; }
   .dialogue-panel.active { display: flex; }
 
@@ -758,7 +752,6 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 
-// 서강대 공식 캠퍼스 지도 배치 그대로 26개 건물 구성
 const BUILDINGS = [
   // 상단 능선 (기숙사 · 후문 · 이공/인문 라인)
   { id:"GH", name:"곤자가 국제학사 (GH)", label:"곤자가학사", x:215, y:55, w:155, h:95, style:"dorm_white", desc:"후문 옆에 자리한 기숙사. 밤에도 각 방마다 작은 불빛이 켜져 있다." },
@@ -799,14 +792,12 @@ const BUILDINGS = [
   { id:"T", name:"토마스 모어관 (T관)", label:"토마스모어 T", x:480, y:895, w:120, h:66, style:"warm_beige", desc:"정문 서쪽 길목의 토마스 모어관." }
 ];
 
-// 알바트로스 탑 중앙 조형물 & 정문 기둥 (걸어 다닐 수 있는 광장 속 포인트 충돌)
 const EXTRA_SOLIDS = [
   { x: 820, y: 780, w: 30, h: 30, name: "알바트로스 탑", desc: "「 그대 서강의 자랑이듯, 서강 그대의 자랑이어라. 」 정문을 지나면 가장 먼저 마주하는 상징탑." },
   { x: 814, y: 942, w: 28, h: 34, name: "서강대학교 정문", desc: "신촌과 대흥 사이, 서강대학교 정문. 오늘도 많은 발걸음이 이곳을 오간다." },
   { x: 922, y: 942, w: 28, h: 34, name: "서강대학교 정문", desc: "신촌과 대흥 사이, 서강대학교 정문. 오늘도 많은 발걸음이 이곳을 오간다." }
 ];
 
-// 캠퍼스 곳곳의 학생 NPC (대기 모션 + 고개 돌리기)
 const CAMPUS_NPCS = [
   { name:"운동장 학생", x:652, y:366, dir:"down", pal:PAL_NPC_2, phase:0.3, lookDirs:["down","right","down","left"], msg:"로욜라 도서관 연체 문자 왔어? 왼쪽 엠마오관 옆으로 돌아 올라가면 바로 도서관 정문이야!" },
   { name:"엠마오관 학생", x:484, y:482, dir:"down", pal:PAL_NPC_1, phase:1.4, lookDirs:["down","left","down","right"], msg:"도서관은 바로 위쪽이야. 시간 있으면 정문 쪽 알바트로스 탑이나 리찌과학관 쪽도 한 바퀴 둘러봐!" },
@@ -823,7 +814,6 @@ const LEAVES = Array.from({ length: 26 }, (_, i) => ({
   color: i % 3 === 0 ? "#e8c47a" : (i % 3 === 1 ? "#d48d55" : "#fff5d6")
 }));
 
-// 캠퍼스 가로등 위치 (밤 엔딩에서 환하게 켜짐)
 const STREET_LAMPS = [
   [365, 444], [462, 476], [585, 488], [785, 488], [895, 470],
   [835, 610], [665, 625], [835, 738], [882, 912],
@@ -831,23 +821,18 @@ const STREET_LAMPS = [
   [445, 635], [435, 755], [1055, 595], [1195, 480]
 ];
 
-// 캠퍼스 나무숲 (건물과 도로를 피한 자연스러운 배치)
 const TREES = [
-  // 로욜라 동산 & 서쪽 숲
   [380,455],[412,468],[390,498],[428,505],[352,480],[305,460],[240,450],[175,440],
   [125,460],[165,515],[215,520],[135,580],[185,610],[90,645],[65,360],[65,430],
-  // 북쪽/외곽 숲
   [75,115],[130,110],[170,130],[392,55],[435,55],[810,70],[865,85],[920,95],
   [990,100],[1070,115],[1125,135],[1175,120],
-  // 정문·청년광장·테니스장 주변 조경수
   [650,760],[695,775],[730,835],[660,860],[735,920],[980,825],[1045,815],[1110,795],
   [925,605],[1055,615],[1155,665],[1165,735],[1270,710],[1215,315],[1285,315],
-  // 운동장 주변
   [565,335],[565,375],[885,320],[885,365]
 ];
 
 const GAME = {
-  scene: "TITLE", // TITLE | FIELD | LIBRARY | DIALOGUE | BOOK_DESK | SUBMITTED | FIELD_NIGHT | ENDING
+  scene: "TITLE",
   epilogueMode: false,
   fadeAlpha: 0, fadeDir: 0, fadeCallback: null,
   time: 0, shake: 0,
@@ -980,11 +965,9 @@ function handleActionPress() {
   }
   if (GAME.scene === "FIELD" || GAME.scene === "FIELD_NIGHT") {
     const px = GAME.player.x, py = GAME.player.y;
-    // 1) 로욜라 도서관 출입구 체크
-    if (GAME.scene === "FIELD" && py <= 438 && py >= 412 && px >= 338 && px <= 394) {
+    if (GAME.scene === "FIELD" && py <= 440 && py >= 410 && px >= 336 && px <= 394) {
       enterLibrary(); return;
     }
-    // 2) 주변 NPC 대화 (주간)
     if (GAME.scene === "FIELD") {
       for (const npc of CAMPUS_NPCS) {
         if (Math.hypot(px - npc.x, py - npc.y) < 46) {
@@ -996,14 +979,12 @@ function handleActionPress() {
         }
       }
     }
-    // 3) 알바트로스 탑 / 정문 확인
     for (const s of EXTRA_SOLIDS) {
       const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
       if (Math.hypot(px - cx, py - cy) < 58) {
         SFX.select(); setObjective(s.name, s.desc); return;
       }
     }
-    // 4) 주변 건물 안내판 확인
     for (const b of BUILDINGS) {
       const nearX = px >= b.x - 22 && px <= b.x + b.w + 22;
       const nearY = py >= b.y + b.h * 0.2 && py <= b.y + b.h + 30;
@@ -1014,7 +995,6 @@ function handleActionPress() {
         return;
       }
     }
-    // 5) 청년광장 / 곤자가 플라자 안내
     if (px >= 670 && px <= 830 && py >= 625 && py <= 730) {
       SFX.select(); setObjective("청년광장", "서강대 캠퍼스 한가운데의 푸른 잔디 광장. 뒤편으로 본관(A관)이 보인다.");
     } else if (px >= 415 && px <= 540 && py >= 155 && py <= 235) {
@@ -1088,14 +1068,11 @@ function triggerEndingOverlay() {
   setObjective("FIN.", "밤이 된 서강대 캠퍼스 위로 조용한 바람이 지나갔다.");
 }
 
-// 오픈월드 충돌 판정: 캠퍼스 외곽 + 건물 하단부(2.5D 깊이감) + 상징물만 막음
 function canMoveField(nx, ny) {
   if (nx < 34 || nx > WORLD_W - 34 || ny < 34 || ny > WORLD_H - 34) return false;
   for (const b of BUILDINGS) {
     const topCol = b.y + b.h * 0.38;
-    if (nx > b.x - 8 && nx < b.x + b.w + 8 && ny > topCol && ny < b.y + b.h + 4) {
-      return false;
-    }
+    if (nx > b.x - 8 && nx < b.x + b.w + 8 && ny > topCol && ny < b.y + b.h + 4) return false;
   }
   for (const s of EXTRA_SOLIDS) {
     if (nx > s.x - 6 && nx < s.x + s.w + 6 && ny > s.y && ny < s.y + s.h + 4) return false;
@@ -1106,7 +1083,6 @@ function canMoveLibrary(nx, ny) { return (nx >= 168 && nx <= 312 && ny >= 216 &&
 
 function getFieldCam() {
   if (GAME.scene === "TITLE") {
-    // 라이브 타이틀: 로욜라 도서관 · 대운동장 · 본관이 어우러진 서강대 중심 뷰
     return { x: 245 + Math.sin(GAME.time * 0.3) * 35, y: 245 + Math.cos(GAME.time * 0.22) * 18 };
   }
   return {
@@ -1143,7 +1119,6 @@ function updateGame(dt) {
     if (Math.hypot(GAME.player.x - npc.x, GAME.player.y - npc.y) > 52) npc.dir = npc.lookDirs[idx];
   }
 
-  // 밤 캠퍼스 도플갱어(Future B) 스침 연출
   if (GAME.scene === "FIELD_NIGHT" && GAME.doppel.active) {
     const dp = GAME.doppel;
     if (dp.bubbleTimer > 0) dp.bubbleTimer = Math.max(0, dp.bubbleTimer - dt);
@@ -1214,7 +1189,6 @@ function updateGame(dt) {
 
     if (GAME.scene === "FIELD") {
       updateZoneToast();
-      // 로욜라 도서관 유리문 진입
       if (GAME.player.y <= 430 && GAME.player.y >= 412 && GAME.player.x >= 342 && GAME.player.x <= 388) {
         enterLibrary();
       }
@@ -1230,7 +1204,6 @@ function updateGame(dt) {
       const dFromDoor = Math.hypot(GAME.player.x - 365, GAME.player.y - 446);
       if (dFromDoor > 75 && !GAME.doppel.active) {
         GAME.doppel.active = true;
-        // 플레이어가 걸어가는 방향 앞쪽에서 반대로 올라오며 자연스럽게 스침
         const ang = Math.atan2(GAME.player.y - 446, GAME.player.x - 365);
         GAME.doppel.x = GAME.player.x + Math.cos(ang) * 145 + 16;
         GAME.doppel.y = GAME.player.y + Math.sin(ang) * 145;
@@ -1286,17 +1259,25 @@ function drawStreetLamp(x, y, isNight) {
   }
 }
 
+function drawBuildingLabel(cx, cy, text) {
+  ctx.font = "9px DungGeunMo, monospace";
+  ctx.textAlign = "center";
+  const tw = ctx.measureText(text).width + 8;
+  ctx.fillStyle = "rgba(24, 20, 16, 0.78)";
+  ctx.fillRect(Math.round(cx - tw/2), Math.round(cy - 9), Math.round(tw), 12);
+  ctx.fillStyle = "#f2e9d8";
+  ctx.fillText(text, Math.round(cx), Math.round(cy));
+}
+
 function drawBuilding25D(b, isNight) {
   const { x, y, w, h, style, label } = b;
   const winLit = isNight ? "#e0b05c" : "#3a5663";
   const winHi = isNight ? "#fff0be" : "#7fa5b5";
 
-  // 그림자
   ctx.fillStyle = "rgba(18, 22, 16, 0.30)";
   ctx.fillRect(x + 5, y + h - 4, w + 4, 10);
 
   if (style === "loyola") {
-    // 로욜라 도서관 1관 (꺾인 서쪽 날개 + 수평 리본창 + 붉은 벽돌 1층 + 빛나는 정문)
     ctx.fillStyle = "#3f4946";
     ctx.beginPath(); ctx.moveTo(x - 12, y + 34); ctx.lineTo(x + 58, y + 12); ctx.lineTo(x + 58, y + h); ctx.lineTo(x - 12, y + h + 4); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#e3dfd4";
@@ -1316,12 +1297,10 @@ function drawBuilding25D(b, isNight) {
       for (let mx = x + 73; mx < x + w - 16; mx += 18) ctx.fillRect(mx, wy, 3, 13);
     }
     ctx.fillStyle = "#8f4d43"; ctx.fillRect(x + 51, y + 64, w - 54, h - 67);
-    // 유리 정문 (x: 365 중심)
     ctx.fillStyle = "#242c2e"; ctx.fillRect(x + 76, y + 72, 38, 28);
     ctx.fillStyle = "#d9ad68"; ctx.fillRect(x + 79, y + 75, 14, 23); ctx.fillRect(x + 97, y + 75, 14, 23);
     ctx.fillStyle = "#fff1c7"; ctx.fillRect(x + 81, y + 78, 5, 14); ctx.fillRect(x + 99, y + 78, 5, 14);
     ctx.fillStyle = "#d4cec0"; ctx.fillRect(x + 70, y + h, 50, 8);
-    // 현판
     ctx.fillStyle = "#2b231d"; ctx.fillRect(x + 62, y + 58, 92, 13);
     ctx.strokeStyle = "#d4b078"; ctx.lineWidth = 1; ctx.strokeRect(x + 63, y + 59, 90, 11);
     ctx.fillStyle = "#f7efe0"; ctx.font = "9px DungGeunMo, monospace"; ctx.textAlign = "center";
@@ -1340,7 +1319,6 @@ function drawBuilding25D(b, isNight) {
   }
 
   if (style === "chapel") {
-    // 성 이냐시오관: 붉은 벽돌 + 둥근 지붕 + 작은 십자가
     ctx.fillStyle = "#522b25"; ctx.fillRect(x, y + 10, w, h - 10);
     ctx.fillStyle = "#a35346"; ctx.fillRect(x + 3, y + 18, w - 6, h - 21);
     ctx.fillStyle = "#c97a63";
@@ -1365,7 +1343,6 @@ function drawBuilding25D(b, isNight) {
     return;
   }
 
-  // 공통 2.5D 직사각 건물 팔레트
   const styles = {
     main_hall:     { outline:"#4a4842", roof:"#b5afa2", wall:"#e6e1d5", band:true },
     red_brick:     { outline:"#4f2c26", roof:"#80493e", wall:"#b06253", band:false },
@@ -1383,9 +1360,7 @@ function drawBuilding25D(b, isNight) {
   ctx.fillStyle = st.roof; ctx.fillRect(x + 3, y + 3, w - 6, roofH);
   ctx.fillStyle = st.wall; ctx.fillRect(x + 3, y + 3 + roofH, w - 6, h - roofH - 6);
 
-  // 창문 패턴
-  const startY = y + roofH + 9;
-  const endY = y + h - 18;
+  const startY = y + roofH + 9, endY = y + h - 18;
   for (let wy = startY; wy <= endY; wy += 16) {
     if (st.band) {
       ctx.fillStyle = winLit; ctx.fillRect(x + 10, wy, w - 20, 9);
@@ -1400,73 +1375,38 @@ function drawBuilding25D(b, isNight) {
       }
     }
   }
-  // 출입문
   ctx.fillStyle = "#2b2520"; ctx.fillRect(x + w/2 - 9, y + h - 14, 18, 12);
   ctx.fillStyle = isNight ? "#cca154" : "#6c8791"; ctx.fillRect(x + w/2 - 6, y + h - 12, 12, 10);
-
   drawBuildingLabel(x + w/2, y + h + 10, label);
 }
 
-function drawBuildingLabel(cx, cy, text) {
-  ctx.font = "9px DungGeunMo, monospace";
-  ctx.textAlign = "center";
-  const tw = ctx.measureText(text).width + 8;
-  ctx.fillStyle = "rgba(24, 20, 16, 0.78)";
-  ctx.fillRect(Math.round(cx - tw/2), Math.round(cy - 9), Math.round(tw), 12);
-  ctx.fillStyle = "#f2e9d8";
-  ctx.fillText(text, Math.round(cx), Math.round(cy));
-}
-
 function drawCampusGround(isNight) {
-  // 잔디 베이스
   ctx.fillStyle = "#87aa71"; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   ctx.fillStyle = "#789b63";
   for (let gx = 16; gx < WORLD_W; gx += 34) {
     for (let gy = 18; gy < WORLD_H; gy += 32) { ctx.fillRect(gx, gy, 3, 2); ctx.fillRect(gx + 5, gy + 2, 2, 2); }
   }
 
-  // 캠퍼스 도로 네트워크 (정문 -> 알바트로스 -> 본관 -> 대운동장/로욜라/이공/서쪽/동쪽 전부 연결)
-  ctx.strokeStyle = "#dfd7c5";
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   const roads = [
-    [882, 995, 882, 835], // 정문 진입로
-    [882, 835, 845, 730], // 알바트로스 -> 청년광장 우측
-    [845, 730, 845, 510], // 청년광장 -> 본관 우측 -> 대운동장 남동
-    [845, 510, 895, 472], // C관·K관 진입
-    [895, 472, 1185, 472], // 동쪽 도로 (K관/C관/체육관 사이)
-    [1185, 472, 1340, 665], // 남문 방면
-    [1080, 472, 1080, 275], // 리찌과학관(R) 동쪽 길
-    [895, 472, 895, 285], // 대운동장 동쪽 길
-    [895, 285, 580, 285], // 대운동장 북쪽(RA·AS·R 앞)
-    [580, 285, 465, 240], // 최양업관 -> 곤자가 플라자
-    [465, 240, 415, 70],  // 곤자가 플라자 -> 후문
-    [465, 240, 210, 290], // 하비에르/다산관 방면
-    [845, 495, 580, 495], // 본관 북쪽·대운동장 남쪽 도로
-    [580, 495, 455, 495], // 엠마오관 남쪽
-    [455, 495, 455, 435], // 로욜라 도서관 진입 오르막
-    [455, 435, 250, 435], // 로욜라 도서관 앞 광장
-    [455, 495, 455, 645], // 로욜라 동산 -> 가브리엘/이냐시오 사이길
-    [455, 645, 455, 765], // 메리홀·가브리엘 사이길
-    [455, 765, 245, 765], // 마태오관 방면
-    [455, 765, 670, 880], // 바오로·토마스모어 -> 정문 서쪽
-    [670, 880, 882, 880], // 정문 합류
-    [455, 645, 675, 645], // 가브리엘 -> 청년광장
-    [905, 620, 1180, 620] // 체육관 남쪽 -> 아루페/남문
+    [882,995,882,835],[882,835,845,730],[845,730,845,510],[845,510,895,472],[895,472,1185,472],
+    [1185,472,1340,665],[1080,472,1080,275],[895,472,895,285],[895,285,580,285],[580,285,465,240],
+    [465,240,415,70],[465,240,210,290],[845,495,580,495],[580,495,455,495],[455,495,455,435],
+    [455,435,250,435],[455,495,455,645],[455,645,455,765],[455,765,245,765],[455,765,670,880],
+    [670,880,882,880],[455,645,675,645],[905,620,1180,620]
   ];
-  // 도로 연석(외곽)
   ctx.lineWidth = 46; ctx.strokeStyle = "#b0a691";
   for (const [x1,y1,x2,y2] of roads) { ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
-  // 도로 표면
   ctx.lineWidth = 40; ctx.strokeStyle = "#e3dccb";
   for (const [x1,y1,x2,y2] of roads) { ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
 
-  // ── 곤자가 플라자 (유리 천장 광장) ──
+  // 곤자가 플라자
   ctx.fillStyle = "#c9d4db"; ctx.fillRect(425, 165, 105, 58);
   ctx.strokeStyle = "#6e8494"; ctx.lineWidth = 2; ctx.strokeRect(425, 165, 105, 58);
   ctx.fillStyle = "#8cb1c7"; ctx.fillRect(435, 174, 85, 40);
   drawBuildingLabel(477, 198, "곤자가플라자 GP");
 
-  // ── 25번 대운동장 (줄무늬 잔디 + 트랙 + 농구장 + 스탠드) ──
+  // 대운동장
   ctx.fillStyle = "#bd745a"; ctx.fillRect(605, 315, 265, 155);
   ctx.strokeStyle = "#8c4f3b"; ctx.lineWidth = 2; ctx.strokeRect(605, 315, 265, 155);
   for (let i = 0; i < 10; i++) {
@@ -1478,36 +1418,32 @@ function drawCampusGround(isNight) {
   ctx.beginPath(); ctx.moveTo(738, 331); ctx.lineTo(738, 454); ctx.stroke();
   ctx.beginPath(); ctx.arc(738, 392, 20, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeRect(622, 364, 24, 56); ctx.strokeRect(830, 364, 24, 56);
-  // 농구장 & 하얀 스탠드
   ctx.fillStyle = "#c46850"; ctx.fillRect(608, 280, 76, 32);
   ctx.strokeStyle = "#f5f2e6"; ctx.lineWidth = 1; ctx.strokeRect(611, 283, 70, 26);
   ctx.fillStyle = "#ede9de"; ctx.fillRect(588, 325, 16, 110); ctx.fillRect(635, 468, 135, 14);
   ctx.fillStyle = "#b0aba0"; ctx.fillRect(593, 327, 3, 106); ctx.fillRect(637, 473, 131, 3);
 
-  // ── 청년광장 (SOGANG 잔디) ──
+  // 청년광장
   ctx.fillStyle = "#d9d2c1"; ctx.fillRect(674, 629, 157, 102);
   ctx.fillStyle = "#629c56"; ctx.fillRect(682, 637, 141, 86);
   ctx.strokeStyle = "#e8e2d3"; ctx.lineWidth = 1.5; ctx.strokeRect(686, 641, 133, 78);
   ctx.fillStyle = "rgba(255,250,238,0.65)"; ctx.font = "9px DungGeunMo, monospace"; ctx.textAlign = "center";
   ctx.fillText("청년광장", 752, 684);
 
-  // ── 알바트로스 탑 원형 광장 ──
+  // 알바트로스 탑 원형 광장 & 테니스장
   ctx.fillStyle = "#cfc8b8"; ctx.beginPath(); ctx.arc(835, 795, 52, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = "#9e9684"; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = "#b5afa0"; ctx.beginPath(); ctx.arc(835, 795, 36, 0, Math.PI * 2); ctx.fill();
 
-  // ── 동남쪽 테니스장 ──
   ctx.fillStyle = "#568576"; ctx.fillRect(965, 650, 165, 115);
   ctx.strokeStyle = "#f2eee4"; ctx.lineWidth = 1.5;
   ctx.strokeRect(973, 658, 70, 98); ctx.strokeRect(1053, 658, 70, 98);
   ctx.beginPath(); ctx.moveTo(973, 707); ctx.lineTo(1043, 707); ctx.moveTo(1053, 707); ctx.lineTo(1123, 707); ctx.stroke();
 
-  // ── 정문 / 후문 / 남문 표시 ──
   drawBuildingLabel(882, 996, "서강대 정문");
   drawBuildingLabel(415, 62, "후문 (이대 방면)");
   drawBuildingLabel(1335, 682, "남문 (대흥 방면)");
 
-  // 주간: 로욜라 도서관 앞 반짝이 안내 화살표
   if (!isNight && GAME.scene === "FIELD") {
     const bob = Math.sin(GAME.time * 5.2) * 3;
     ctx.fillStyle = "#c93f34";
@@ -1518,11 +1454,9 @@ function drawCampusGround(isNight) {
 function drawAlbatrossMonument(isNight) {
   const cx = 835, cy = 795;
   ctx.fillStyle = "#7a756b"; ctx.fillRect(cx - 12, cy - 4, 24, 16);
-  // 솟아오른 알바트로스 흰 탑 기둥
   ctx.fillStyle = "#f2efe6";
   ctx.beginPath(); ctx.moveTo(cx - 7, cy + 4); ctx.lineTo(cx, cy - 52); ctx.lineTo(cx + 7, cy + 4); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = "#6e695f"; ctx.lineWidth = 1.5; ctx.stroke();
-  // 꼭대기 알바트로스 날개 실루엣
   ctx.fillStyle = isNight ? "#ffe599" : "#d4b078";
   ctx.beginPath(); ctx.moveTo(cx - 14, cy - 54); ctx.lineTo(cx, cy - 48); ctx.lineTo(cx + 14, cy - 54); ctx.lineTo(cx, cy - 58); ctx.closePath(); ctx.fill();
   drawBuildingLabel(cx, cy + 26, "알바트로스 탑");
@@ -1545,12 +1479,495 @@ function drawMinimap() {
   const mx = VIEW_W - mw - 8, my = 8;
   const sx = mw / WORLD_W, sy = mh / WORLD_H;
 
-  ctx.fillStyle = "rgba(14, 12, 10, 0.82)";
+  ctx.fillStyle = "rgba(14, 12, 10, 0.84)";
   ctx.fillRect(mx, my, mw, mh);
   ctx.strokeStyle = "#c8a46e"; ctx.lineWidth = 1.5;
   ctx.strokeRect(mx, my, mw, mh);
 
-  // 대운동장 & 청년광장
   ctx.fillStyle = "#3f6e3a";
   ctx.fillRect(mx + 605 * sx, my + 315 * sy, 265 * sx, 155 * sy);
-  ctx.fillRect(mx + 680 * sx
+  ctx.fillRect(mx + 680 * sx, my + 635 * sy, 145 * sx, 88 * sy);
+
+  for (const b of BUILDINGS) {
+    ctx.fillStyle = b.enterable ? "#e8b85a" : "#756a5d";
+    ctx.fillRect(mx + b.x * sx, my + b.y * sy, Math.max(3, b.w * sx), Math.max(3, b.h * sy));
+  }
+  // 로욜라 도서관 깜빡이는 금색 표식
+  if (Math.sin(GAME.time * 6) > -0.2) {
+    ctx.fillStyle = "#ffdf78";
+    ctx.fillRect(mx + 358 * sx - 2, my + 375 * sy - 2, 5, 5);
+  }
+  // 내 위치 (흰 점)
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(mx + GAME.player.x * sx - 2, my + GAME.player.y * sy - 2, 4, 4);
+}
+
+function drawField(isNight) {
+  const cam = getFieldCam();
+  ctx.save();
+  if (GAME.shake > 0) ctx.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
+  ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+
+  drawCampusGround(isNight);
+
+  const renderables = [];
+  for (const b of BUILDINGS) renderables.push({ y: b.y + b.h, draw: () => drawBuilding25D(b, isNight) });
+  renderables.push({ y: 805, draw: () => drawAlbatrossMonument(isNight) });
+  renderables.push({ y: 974, draw: () => drawMainGatePillars() });
+  TREES.forEach(([tx, ty], idx) => renderables.push({ y: ty + 30, draw: () => drawHGSSTree(tx, ty, idx) }));
+  if (!isNight) {
+    CAMPUS_NPCS.forEach((npc) => renderables.push({ y: npc.y, draw: () => drawChibi(npc.x, npc.y, npc.dir, false, 0, npc.pal, npc.phase) }));
+  }
+  if (isNight && GAME.doppel.active) {
+    renderables.push({
+      y: GAME.doppel.y,
+      draw: () => {
+        drawChibi(GAME.doppel.x, GAME.doppel.y, GAME.doppel.dir, true, GAME.doppel.step, PAL_FUTURE_B, 1.5);
+        if (GAME.doppel.bubbleTimer > 0) {
+          const bx = Math.round(GAME.doppel.x), by = Math.round(GAME.doppel.y - 46);
+          ctx.fillStyle = "#f5efe2"; ctx.fillRect(bx - 12, by - 9, 24, 14);
+          ctx.strokeStyle = "#221a13"; ctx.lineWidth = 1.5; ctx.strokeRect(bx - 12, by - 9, 24, 14);
+          ctx.fillStyle = "#221a13"; ctx.fillRect(bx - 6, by - 3, 2, 2); ctx.fillRect(bx - 1, by - 3, 2, 2); ctx.fillRect(bx + 4, by - 3, 2, 2);
+        }
+      }
+    });
+  }
+  if (GAME.scene !== "TITLE") {
+    renderables.push({ y: GAME.player.y, draw: () => drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0) });
+  }
+  renderables.sort((a, b) => a.y - b.y);
+  for (const obj of renderables) obj.draw();
+
+  for (const lf of LEAVES) {
+    ctx.fillStyle = isNight ? "rgba(255, 232, 165, 0.55)" : lf.color;
+    ctx.fillRect(Math.round(lf.x), Math.round(lf.y), 3, 2);
+  }
+  ctx.restore();
+
+  if (isNight) {
+    ctx.fillStyle = "rgba(12, 18, 38, 0.54)";
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.save(); ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+    for (const [lx, ly] of STREET_LAMPS) drawStreetLamp(lx, ly, true);
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+    for (const [lx, ly] of STREET_LAMPS) drawStreetLamp(lx, ly, false);
+    ctx.restore();
+    const sunGrad = ctx.createLinearGradient(0, 0, VIEW_W, VIEW_H);
+    sunGrad.addColorStop(0, "rgba(255, 214, 145, 0.14)");
+    sunGrad.addColorStop(1, "rgba(38, 28, 48, 0.12)");
+    ctx.fillStyle = sunGrad; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+
+  drawMinimap();
+}
+
+// ─────────────────────────────────────────────────────────
+// 6. 로욜라 도서관 실내 (창밖 시간 흐름 + 데스크 뒤 책벌레 클리핑)
+// ─────────────────────────────────────────────────────────
+function getLibraryNightProgress() {
+  if (GAME.epilogueMode) return 1.0;
+  if (GAME.scene !== "DIALOGUE") return 0.0;
+  return Math.max(0, Math.min(1, (dlgIdx - 2) / 20));
+}
+
+function drawLibrary() {
+  const nightP = getLibraryNightProgress();
+  if (ASSETS.library_bg) ctx.drawImage(ASSETS.library_bg, 0, 0, VIEW_W, VIEW_H);
+  else {
+    ctx.fillStyle = "#18110c"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillStyle = "#8a5a36"; ctx.fillRect(24, 116, 432, 230);
+    ctx.fillStyle = "#452a19"; ctx.fillRect(24, 14, 432, 106);
+    ctx.fillStyle = "#693e20"; ctx.fillRect(162, 138, 156, 52);
+  }
+
+  if (nightP > 0.05) {
+    [[168, 16, 42, 84], [270, 16, 42, 84]].forEach(([wx, wy, ww, wh], wi) => {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(wx + ww/2, wy + ww/2, ww/2, Math.PI, 0);
+      ctx.lineTo(wx + ww, wy + wh); ctx.lineTo(wx, wy + wh); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = `rgba(6, 10, 26, ${nightP * 0.68})`; ctx.fillRect(wx, wy, ww, wh);
+      if (nightP > 0.35) {
+        const starAlpha = (nightP - 0.35) / 0.65;
+        for (let s = 0; s < 5; s++) {
+          const sx = wx + 8 + ((s * 17 + wi * 9) % (ww - 14));
+          const sy = wy + 12 + ((s * 23 + wi * 11) % (wh - 28));
+          const tw = 0.4 + 0.6 * Math.abs(Math.sin(GAME.time * 2.5 + s + wi));
+          ctx.fillStyle = `rgba(255, 245, 200, ${starAlpha * tw})`; ctx.fillRect(sx, sy, 2, 2);
+        }
+      }
+      ctx.restore();
+    });
+    ctx.fillStyle = `rgba(8, 12, 28, ${nightP * 0.24})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+
+  const lampAlpha = 0.09 + nightP * 0.14 + 0.03 * Math.sin(GAME.time * 2.8);
+  [[94, 212], [94, 282], [386, 212], [386, 282]].forEach(([lx, ly]) => {
+    const g = ctx.createRadialGradient(lx, ly, 4, lx, ly, 48);
+    g.addColorStop(0, `rgba(255, 224, 138, ${lampAlpha})`);
+    g.addColorStop(1, "rgba(255, 224, 138, 0)");
+    ctx.fillStyle = g; ctx.fillRect(lx - 48, ly - 48, 96, 96);
+  });
+
+  if (GAME.wormAppeared && !GAME.epilogueMode) {
+    const ease = 1 - Math.pow(1 - GAME.wormPopAnim, 3);
+    const swayY = Math.sin(GAME.time * 3.8) * 1.4, swayX = Math.sin(GAME.time * 1.9) * 0.8;
+    const deskTopY = 146, size = 48;
+    const wy = deskTopY - ease * 36 + swayY, wx = 216 + swayX;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VIEW_W, deskTopY); ctx.clip();
+    if (ASSETS.bookworm) ctx.drawImage(ASSETS.bookworm, wx, wy, size, size);
+    else drawSpriteGrid(ctx, BOOKWORM_GRID, BOOKWORM_PALETTE, Math.round(wx + 2), Math.round(wy + 2), 2.4, false);
+    ctx.restore();
+  }
+
+  if (!GAME.bookReturned) {
+    const pulse = 0.5 + 0.5 * Math.sin(GAME.time * 5.5);
+    ctx.fillStyle = `rgba(255, 224, 138, ${0.45 + pulse * 0.5})`; ctx.fillRect(234, 148, 12, 12);
+    ctx.fillStyle = "#fff8dc"; ctx.fillRect(237, 151, 6, 6);
+  } else {
+    ctx.fillStyle = "#8c2227"; ctx.fillRect(231, 147, 18, 12);
+    ctx.fillStyle = "#ede2c5"; ctx.fillRect(233, 156, 14, 3);
+  }
+
+  if (GAME.epilogueMode) {
+    const bob = Math.sin(GAME.time * 5) * 3;
+    ctx.fillStyle = "#f0d092";
+    ctx.beginPath(); ctx.moveTo(240, 344 + bob); ctx.lineTo(232, 334 + bob); ctx.lineTo(248, 334 + bob); ctx.closePath(); ctx.fill();
+  }
+
+  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0);
+
+  if (GAME.alertTimer > 0) {
+    const ax = Math.round(GAME.player.x), ay = Math.round(GAME.player.y - 46);
+    ctx.fillStyle = "#fffaf0"; ctx.fillRect(ax - 10, ay - 12, 20, 20);
+    ctx.strokeStyle = "#221810"; ctx.lineWidth = 2; ctx.strokeRect(ax - 10, ay - 12, 20, 20);
+    ctx.fillStyle = "#c9382b"; ctx.fillRect(ax - 2, ay - 8, 4, 8); ctx.fillRect(ax - 2, ay + 2, 4, 3);
+  }
+
+  const grad = ctx.createRadialGradient(VIEW_W/2, VIEW_H/2, 120, VIEW_W/2, VIEW_H/2, 290);
+  grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, "rgba(10,6,3,0.46)");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+}
+
+function drawBookDesk() {
+  if (ASSETS.desk_book) ctx.drawImage(ASSETS.desk_book, 0, 0, VIEW_W, VIEW_H);
+  else {
+    ctx.fillStyle = "#16100b"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillStyle = "#613d22"; ctx.fillRect(0, 228, VIEW_W, 132);
+    ctx.fillStyle = "#f2e8d2"; ctx.fillRect(138, 212, 204, 80);
+  }
+  for (let i = 0; i < 12; i++) {
+    const mx = 110 + ((i * 41 + GAME.time * 10) % 260), my = 220 - ((i * 27 + GAME.time * 14) % 115);
+    const a = 0.25 + 0.55 * Math.abs(Math.sin(GAME.time * 2 + i));
+    ctx.fillStyle = `rgba(255, 226, 158, ${a})`; ctx.fillRect(Math.round(mx), Math.round(my), 3, 3);
+  }
+}
+
+function renderLoop(ts) {
+  if (!renderLoop.last) renderLoop.last = ts;
+  const dt = Math.min(0.05, (ts - renderLoop.last) / 1000);
+  renderLoop.last = ts;
+  updateGame(dt);
+
+  ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+  if (GAME.scene === "FIELD" || GAME.scene === "TITLE") drawField(false);
+  else if (GAME.scene === "FIELD_NIGHT" || GAME.scene === "ENDING") drawField(true);
+  else if (GAME.scene === "LIBRARY" || GAME.scene === "DIALOGUE") drawLibrary();
+  else drawBookDesk();
+
+  if (GAME.fadeAlpha > 0) {
+    ctx.fillStyle = `rgba(7, 6, 5, ${GAME.fadeAlpha})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+  requestAnimationFrame(renderLoop);
+}
+requestAnimationFrame(renderLoop);
+
+// ─────────────────────────────────────────────────────────
+// 7. 20권 꼬마 책장 게이지 & 포켓몬식 20문항 대화 시퀀스
+// ─────────────────────────────────────────────────────────
+const BOOK_COLORS = ["#a83b36","#3e6e53","#43608c","#c49245","#7d4a66","#5c7d48","#b3623e","#4b7a78"];
+const BOOK_HEIGHTS = [15, 18, 14, 17, 16, 19, 15, 17];
+
+function updateBookshelfGauge() {
+  const box = document.getElementById("bookshelfGauge");
+  const plank = document.getElementById("shelfPlank");
+  const countEl = document.getElementById("shelfCount");
+  const qNum = dlgIdx - 2;
+  if (qNum < 1 || qNum > 20) { box.classList.remove("show"); return; }
+  box.classList.add("show");
+  const doneCount = Math.max(0, qNum - 1);
+  countEl.textContent = `${doneCount} / 20권`;
+  plank.innerHTML = "";
+  for (let i = 0; i < 20; i++) {
+    const b = document.createElement("div");
+    b.className = "mini-book";
+    if (i < doneCount) {
+      b.classList.add("filled");
+      b.style.backgroundColor = BOOK_COLORS[i % BOOK_COLORS.length];
+      b.style.height = BOOK_HEIGHTS[i % BOOK_HEIGHTS.length] + "px";
+    } else if (i === doneCount) b.classList.add("current");
+    plank.appendChild(b);
+  }
+}
+
+const ANSWERS = {
+  p0_q1:"", p0_q2:25, p0_q3:"", p0_q4_type:"", p0_q4_custom:"", p0_q4_detail:"", p0_q5:"", p0_q6:"", p0_q7:"",
+  p1_q1:"", p1_q2:"", p1_q3:"", p1_q3_reason:"", p1_q4:"", p1_q5:"", p1_q6:[], p1_q7:"",
+  p1_q8:"", p1_q9:"", p1_q10:"", p1_q10_reason:"",
+  p2_q11:"", p2_q13:"", p2_q14:"", p2_q14_reason:"",
+  p3_q15:"", p3_q16:"", p3_q17:"", p4_q18:"", p4_q20:"", p4_q21:"", p5_q23:""
+};
+
+const DIALOGUE_STEPS = [
+  { type:"intro", text:"잠깐! 그냥 가려고? 방금 반납한 책 말고, 여기 네 이름으로 오래전부터 맡겨진 소설이 한 권 더 있어." },
+  { type:"intro", text:"지금의 네가 걸어갈 미래와, 다른 선택을 했다면 존재했을 너의 이야기야. 서고에서 꺼내주기 전에 몇 가지만 확인해도 될까?" },
+  { type:"profile_card", tag:"회원증 대조", text:"먼저 대출 기록부터 맞춰보자. 여기 빈칸에 지금의 너에 대해 적어줘." },
+  { type:"choice", key:"p1_q1", tag:"1 / 20", text:"지친 하루의 끝, 너를 가장 편안하게 만드는 공간은 어디야?", options:["A. 익숙한 사람들의 대화와 웃음소리가 들리는 거실","B. 햇살과 음악이 흐르는 조용한 나만의 방","C. 좋아하는 일에 몰입할 수 있는 작업실","D. 낯선 풍경과 새로운 사람들을 만날 수 있는 거리"] },
+  { type:"choice", key:"p1_q2", tag:"2 / 20", text:"예상치 못한 문제가 갑자기 터졌을 때, 너는 가장 먼저 어떻게 해?", options:["A. 상황을 분석하고 해결 방법을 체계적으로 정리한다.","B. 일단 행동하며 해결책을 찾아 나간다.","C. 주변 사람들과 이야기하며 의견을 구한다.","D. 잠시 거리를 두고 혼자 생각을 정리한다."] },
+  { type:"choice_reason", key:"p1_q3", reasonKey:"p1_q3_reason", tag:"3 / 20", text:"갈림길 앞에 섰어. 둘 중 하나만 고를 수 있다면 어느 쪽이야?", options:["A. 안정적이고 예측 가능하지만 익숙한 길","B. 불확실하지만 새로운 가능성이 열려 있는 길"], reasonLabel:"그 길을 고른 이유 (선택)" },
+  { type:"choice", key:"p1_q4", tag:"4 / 20", text:"여러 사람과 함께 있을 때의 너는 주로 어떤 모습이지?", options:["A. 먼저 말을 꺼내고 분위기를 이끄는 사람","B. 다른 사람의 이야기를 듣고 공감하는 사람","C. 상황을 정리하고 방향을 제시하는 사람","D. 조용히 지켜보지만 가까운 사람에게는 다른 모습을 보여주는 사람"] },
+  { type:"choice", key:"p1_q5", tag:"5 / 20", text:"누군가에게 크게 상처받거나 실망했을 때, 너는 보통 어떻게 반응해?", options:["A. 감정을 직접 표현하고 상대방과 대화한다.","B. 혼자 시간을 보내며 감정을 정리한다.","C. 아무렇지 않은 척하며 평소처럼 행동한다.","D. 상대방과 거리를 두고 관계를 다시 생각한다."] },
+  { type:"multi3", key:"p1_q6", tag:"6 / 20", text:"지금 네 삶에서 가장 중요하게 붙들고 있는 가치 3가지를 순서대로 골라줘.", options:["자유와 독립성","성취와 성장","안정과 평온","사랑과 깊은 유대","인정과 명예","새로운 경험과 자극","경제적 풍요","온전한 나만의 시간"] },
+  { type:"choice", key:"p1_q7", tag:"7 / 20", text:"다른 사람과의 관계에서 가장 견디기 힘든 순간은 언제야?", options:["A. 나의 선택과 자유를 통제하려 할 때","B. 나의 존재나 노력이 인정받지 못할 때","C. 신뢰했던 사람이 약속을 어기거나 거짓말할 때","D. 소중한 사람에게 외면받거나 멀어졌다고 느낄 때","E. 나의 감정이나 생각을 이해받지 못할 때"] },
+  { type:"textarea", key:"p1_q8", tag:"8 / 20", text:"반대로, 지금까지 살면서 가장 깊은 행복이나 뭉클함을 느꼈던 순간은 언제였어?", placeholder:"예: 밤새 준비한 일이 드디어 인정받았을 때, 누군가 내 속마음을 먼저 알아봐 주었을 때" },
+  { type:"text", key:"p1_q9", tag:"9 / 20", text:"주변 사람들이 생각하는 너와, 네가 아는 진짜 너 사이에 차이가 있다면 어떤 거야?", placeholder:"예: 겉으로는 차분하고 계획적으로 보이지만 속으로는 즉흥적인 낭만을 바람" },
+  { type:"choice_reason", key:"p1_q10", reasonKey:"p1_q10_reason", tag:"10 / 20", text:"지금 네 삶에서 가장 중요한 사람은 누구야?", options:["A. 가족","B. 연인","C. 친구","D. 동료","E. 나 자신","F. 기타"], reasonLabel:"그 사람이 중요한 이유 (선택)" },
+  { type:"textarea", key:"p2_q11", tag:"11 / 20", text:"좋아, 이제 조금 더 오래된 기억의 서고로 들어가 보자. 지금의 너를 만드는 데 가장 큰 영향을 준 과거의 한 장면과, 그 이후의 변화는 뭐야?", placeholder:"만남, 대화, 도전, 실패, 이별 등 떠오르는 구체적인 장면을 적어줘." },
+  { type:"text", key:"p2_q13", tag:"12 / 20", text:"오랫동안 버리지 못하고 간직하고 있는 물건이 있어? 그 물건과 담긴 기억을 알려줘. (소설 표지에 쓰일지도 몰라.)", placeholder:"예: 오래된 편지, 여행지에서 산 낡은 열쇠고리, 할머니의 사진" },
+  { type:"choice_reason", key:"p2_q14", reasonKey:"p2_q14_reason", tag:"13 / 20", text:"과거의 너와 지금의 너를 비교했을 때, 가장 크게 달라진 점은 뭐야?", options:["A. 삶에서 중요하게 생각하는 가치","B. 사람들과 관계를 맺는 방식","C. 실패와 도전을 받아들이는 태도","D. 꿈과 미래에 대한 생각","E. 감정을 표현하고 다루는 방식"], reasonLabel:"어떤 계기로 달라졌어? (선택)" },
+  { type:"textarea", key:"p3_q15", tag:"14 / 20", text:"이제 지금의 네가 걸어가는 길 끝을 들여다볼게. 지금 가장 이루고 싶은 목표와, 그걸 위해 하고 있는 선택이나 노력은 뭐야?", placeholder:"직업, 공부, 인간관계, 생활 방식 등 무엇이든 좋아." },
+  { type:"choice", key:"p3_q16", tag:"15 / 20", text:"미래를 떠올릴 때, 마음 한구석에서 가장 두려운 건 뭐야?", options:["A. 원하는 목표를 이루지 못하는 것","B. 경제적으로 불안정해지는 것","C. 중요한 사람들과 멀어지는 것","D. 타인의 기대에 맞추다 나 자신을 잃는 것","E. 도전하지 않은 채 후회하는 것"] },
+  { type:"text", key:"p3_q17", tag:"16 / 20", text:"시간이 흘러 어떤 사람이 되더라도, 절대 잃고 싶지 않은 너의 모습이나 가치는?", placeholder:"예: 타인의 아픔에 무뎌지지 않는 태도, 나만의 호기심" },
+  { type:"textarea", key:"p4_q18", tag:"17 / 20", text:"자, 이제 네가 선택하지 않은 건너편 서랍을 열어보자. 현실적으로 어렵지만 모든 제약이 사라진다면, 한 번쯤 살아보고 싶은 삶과 그 이유는 뭐야?", placeholder:"돈, 시간, 타인의 시선이 모두 사라졌을 때 살아보고 싶은 구체적인 삶" },
+  { type:"choice", key:"p4_q20", tag:"18 / 20", text:"다른 선택을 한 너의 삶에서는 무엇이 가장 크게 달라져 있을까?", options:["A. 직업과 사회적 역할","B. 살아가는 장소와 환경","C. 인간관계와 소중한 사람들","D. 성격과 가치관","E. 일상과 생활 방식"] },
+  { type:"choice", key:"p4_q21", tag:"19 / 20", text:"그 다른 선택을 한 너를 만날 수 있다면, 몇 살의 너를 보고 싶어?", options:["지금과 비슷한 나이","20대 후반","30대","40대","50대","60대 이상"] },
+  { type:"text", key:"p5_q23", tag:"20 / 20", text:"마지막 질문이야. 아무리 다른 삶을 살았더라도, 두 세계의 너에게 똑같이 남아 있을 모습은 뭐라고 생각해?", placeholder:"예: 비 오는 날 창밖을 오래 바라보는 버릇, 혼자 정리하는 시간" },
+  { type:"outro", text:"어느새 창밖이 완전히 밤이 되었네. 서가의 기록이 전부 모였어. 자, 저쪽 나무 책상 위에 네 이름으로 된 소설을 펼쳐 둘게." }
+];
+
+let dlgIdx = 0, typingTimer = null;
+
+function updatePortrait() {
+  const src = ASSETS.bookwormSrc || BUILTIN_BOOKWORM_URI;
+  document.getElementById("portraitBox").innerHTML = `<img src="${src}" alt="책벌레" />`;
+}
+
+function typeText(el, fullText) {
+  if (typingTimer) clearInterval(typingTimer);
+  el.textContent = "";
+  let i = 0;
+  typingTimer = setInterval(() => {
+    i += 2;
+    el.textContent = fullText.slice(0, i);
+    if (i % 6 === 0) SFX.blip();
+    if (i >= fullText.length) {
+      el.innerHTML = `${escAttr(fullText)}<span class="cursor-tri">▼</span>`;
+      clearInterval(typingTimer);
+    }
+  }, 18);
+}
+
+function openDialogueMode() {
+  document.getElementById("explorePanel").style.display = "none";
+  document.getElementById("dialoguePanel").classList.add("active");
+  updatePortrait();
+  dlgIdx = 0;
+  renderDialogueStep();
+}
+
+function renderDialogueStep() {
+  const step = DIALOGUE_STEPS[dlgIdx];
+  const dlgTextEl = document.getElementById("dlgText");
+  const inputArea = document.getElementById("inputArea");
+  const navRow = document.getElementById("dlgNavRow");
+  const warnMsg = document.getElementById("warnMsg");
+
+  warnMsg.textContent = "";
+  document.getElementById("stepProgress").textContent = step.tag || "";
+  updateBookshelfGauge();
+  typeText(dlgTextEl, step.text);
+  inputArea.innerHTML = "";
+  navRow.innerHTML = "";
+
+  if (step.type === "intro") {
+    const nextBtn = document.createElement("button");
+    nextBtn.className = "nav-btn primary";
+    nextBtn.textContent = dlgIdx === 0 ? "무슨 소설?" : "알겠어, 물어봐 ▶";
+    nextBtn.onclick = () => { SFX.select(); dlgIdx++; renderDialogueStep(); };
+    navRow.appendChild(nextBtn);
+  }
+  else if (step.type === "profile_card") {
+    inputArea.innerHTML = `
+      <div class="card-grid">
+        <div class="field-wrap"><span class="field-label">이름 / 닉네임 *</span><input class="retro-input" id="f_q1" placeholder="예: 이선민" value="${escAttr(ANSWERS.p0_q1)}"></div>
+        <div class="field-wrap"><span class="field-label">현재 나이</span><input class="retro-input" id="f_q2" type="number" min="10" max="100" value="${ANSWERS.p0_q2}"></div>
+        <div class="field-wrap"><span class="field-label">성별</span><select class="retro-select" id="f_q3"><option value="">선택</option>${["남성","여성","기타","답하고 싶지 않음"].map(v => `<option value="${v}" ${ANSWERS.p0_q3 === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+        <div class="field-wrap"><span class="field-label">현재 하고 있는 일</span><select class="retro-select" id="f_q4"><option value="">선택</option>${["대학생","직장인","취업 준비 중","프리랜서","자영업","기타"].map(v => `<option value="${v}" ${ANSWERS.p0_q4_type === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+        <div class="field-wrap card-full" id="f_q4_custom_wrap" style="display:${ANSWERS.p0_q4_type === "기타" ? "flex" : "none"};"><span class="field-label">현재 하는 일 직접 입력 *</span><input class="retro-input" id="f_q4_custom" placeholder="현재 하고 있는 일을 적어주세요" value="${escAttr(ANSWERS.p0_q4_custom)}"></div>
+        <div class="field-wrap"><span class="field-label">구체적인 일상/역할</span><input class="retro-input" id="f_q4_detail" placeholder="예: 학업과 연구 병행" value="${escAttr(ANSWERS.p0_q4_detail)}"></div>
+        <div class="field-wrap"><span class="field-label">전공 또는 오래 공부한 분야</span><input class="retro-input" id="f_q5" placeholder="예: 화공생명공학" value="${escAttr(ANSWERS.p0_q5)}"></div>
+        <div class="field-wrap card-full"><span class="field-label">현재 살고 있는 곳</span><input class="retro-input" id="f_q6" placeholder="예: 대한민국 서울" value="${escAttr(ANSWERS.p0_q6)}"></div>
+        <div class="field-wrap card-full"><span class="field-label">지금의 내 삶을 한 문장으로 표현한다면?</span><input class="retro-input" id="f_q7" placeholder="예: 다음 선택을 앞두고 잠시 숨을 고르는 시기" value="${escAttr(ANSWERS.p0_q7)}"></div>
+      </div>
+    `;
+    const jobSel = document.getElementById("f_q4");
+    jobSel.onchange = () => { document.getElementById("f_q4_custom_wrap").style.display = jobSel.value === "기타" ? "flex" : "none"; setFrameHeight(); };
+    addNavButtons(() => {
+      ANSWERS.p0_q1 = document.getElementById("f_q1").value.trim();
+      ANSWERS.p0_q2 = parseInt(document.getElementById("f_q2").value || "25", 10);
+      ANSWERS.p0_q3 = document.getElementById("f_q3").value;
+      ANSWERS.p0_q4_type = document.getElementById("f_q4").value;
+      ANSWERS.p0_q4_custom = document.getElementById("f_q4_custom").value.trim();
+      ANSWERS.p0_q4_detail = document.getElementById("f_q4_detail").value.trim();
+      ANSWERS.p0_q5 = document.getElementById("f_q5").value.trim();
+      ANSWERS.p0_q6 = document.getElementById("f_q6").value.trim();
+      ANSWERS.p0_q7 = document.getElementById("f_q7").value.trim();
+      if (!ANSWERS.p0_q1) { warnMsg.textContent = "소설 속에 적힐 이름(또는 닉네임)은 꼭 알려줘."; return false; }
+      if (ANSWERS.p0_q4_type === "기타" && !ANSWERS.p0_q4_custom) { warnMsg.textContent = "'기타'를 골랐다면 현재 하는 일을 짧게 적어줘."; return false; }
+      return true;
+    });
+  }
+  else if (step.type === "choice") {
+    step.options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn" + (ANSWERS[step.key] === opt ? " selected" : "");
+      btn.textContent = opt;
+      btn.onclick = () => { SFX.bookPop(); ANSWERS[step.key] = opt; dlgIdx++; renderDialogueStep(); };
+      inputArea.appendChild(btn);
+    });
+    addBackOnlyButton();
+  }
+  else if (step.type === "choice_reason") {
+    step.options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn" + (ANSWERS[step.key] === opt ? " selected" : "");
+      btn.textContent = opt;
+      btn.onclick = () => {
+        SFX.select(); ANSWERS[step.key] = opt;
+        inputArea.querySelectorAll(".choice-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+      };
+      inputArea.appendChild(btn);
+    });
+    const lbl = document.createElement("div"); lbl.className = "sub-label"; lbl.textContent = step.reasonLabel;
+    const inp = document.createElement("input"); inp.className = "retro-input"; inp.placeholder = "짧게 적어두거나 비워두고 넘어가도 돼"; inp.value = ANSWERS[step.reasonKey] || "";
+    inputArea.appendChild(lbl); inputArea.appendChild(inp);
+    addNavButtons(() => {
+      ANSWERS[step.reasonKey] = inp.value.trim();
+      if (!ANSWERS[step.key]) { warnMsg.textContent = "위 선택지 중 하나를 골라줘."; return false; }
+      return true;
+    });
+  }
+  else if (step.type === "multi3") {
+    const grid = document.createElement("div"); grid.className = "chip-grid";
+    const renderChips = () => {
+      grid.innerHTML = "";
+      step.options.forEach((opt) => {
+        const rank = ANSWERS[step.key].indexOf(opt);
+        const btn = document.createElement("button");
+        btn.className = "chip-btn" + (rank >= 0 ? " selected" : "");
+        btn.textContent = rank >= 0 ? `${rank + 1}순위 · ${opt}` : opt;
+        btn.onclick = () => {
+          SFX.select(); const list = ANSWERS[step.key];
+          if (rank >= 0) list.splice(rank, 1);
+          else if (list.length < 3) list.push(opt);
+          renderChips();
+        };
+        grid.appendChild(btn);
+      });
+    };
+    renderChips(); inputArea.appendChild(grid);
+    addNavButtons(() => {
+      if (ANSWERS[step.key].length === 0) { warnMsg.textContent = "최소 1개 이상 골라줘 (최대 3개)."; return false; }
+      return true;
+    });
+  }
+  else if (step.type === "text" || step.type === "textarea") {
+    const el = document.createElement(step.type === "textarea" ? "textarea" : "input");
+    el.className = step.type === "textarea" ? "retro-textarea" : "retro-input";
+    el.placeholder = step.placeholder || ""; el.value = ANSWERS[step.key] || "";
+    inputArea.appendChild(el);
+    addNavButtons(() => {
+      ANSWERS[step.key] = el.value.trim();
+      if (ANSWERS[step.key].length < 2) { warnMsg.textContent = "이야기를 엮을 수 있게 조금만 더 구체적으로 적어줘."; return false; }
+      return true;
+    }, true);
+  }
+  else if (step.type === "outro") {
+    const btn = document.createElement("button");
+    btn.className = "nav-btn primary";
+    btn.textContent = "책상으로 다가가기 ▶";
+    btn.onclick = () => {
+      SFX.chime();
+      triggerFade(() => {
+        GAME.scene = "BOOK_DESK";
+        document.getElementById("locationLabel").textContent = "LOYOLA ARCHIVE";
+        renderBookDeskReady();
+      });
+    };
+    navRow.appendChild(btn);
+  }
+  setFrameHeight();
+}
+
+function addBackOnlyButton() {
+  const navRow = document.getElementById("dlgNavRow");
+  if (dlgIdx > 2) {
+    const back = document.createElement("button"); back.className = "nav-btn"; back.textContent = "◀ 이전";
+    back.onclick = () => { SFX.select(); dlgIdx--; renderDialogueStep(); };
+    navRow.appendChild(back);
+  }
+}
+
+function addNavButtons(onNextValidate, allowSkip = false) {
+  const navRow = document.getElementById("dlgNavRow");
+  if (dlgIdx > 2) {
+    const back = document.createElement("button"); back.className = "nav-btn"; back.textContent = "◀ 이전";
+    back.onclick = () => { SFX.select(); dlgIdx--; renderDialogueStep(); };
+    navRow.appendChild(back);
+  }
+  if (allowSkip) {
+    const skip = document.createElement("button"); skip.className = "nav-btn"; skip.textContent = "건너뛰기";
+    skip.onclick = () => { SFX.bookPop(); dlgIdx++; renderDialogueStep(); };
+    navRow.appendChild(skip);
+  }
+  const next = document.createElement("button"); next.className = "nav-btn primary"; next.textContent = "다음 ▶";
+  next.onclick = () => { if (onNextValidate()) { SFX.bookPop(); dlgIdx++; renderDialogueStep(); } };
+  navRow.appendChild(next);
+}
+
+function renderBookDeskReady() {
+  const dlgTextEl = document.getElementById("dlgText");
+  const inputArea = document.getElementById("inputArea");
+  const navRow = document.getElementById("dlgNavRow");
+  document.getElementById("bookshelfGauge").classList.remove("show");
+  document.getElementById("stepProgress").textContent = "";
+  document.getElementById("warnMsg").textContent = "";
+  typeText(dlgTextEl, "네 앞으로 와 있던 책이 여기 펼쳐져 있어. 첫 장을 넘겨볼래?");
+  inputArea.innerHTML = ""; navRow.innerHTML = "";
+
+  const openBtn = document.createElement("button");
+  openBtn.className = "nav-btn primary";
+  openBtn.textContent = "펼쳐진 책 읽기 ▶";
+  openBtn.onclick = () => {
+    if (GAME.scene === "SUBMITTED") return;
+    GAME.scene = "SUBMITTED";
+    SFX.page();
+    setAmbience("NONE");
+    openBtn.disabled = true;
+    openBtn.textContent = "책장을 펼치는 중...";
+    const payload = Object.assign({ action: "submit_survey", ts: Date.now() }, ANSWERS);
+    sendToStreamlit("streamlit:setComponentValue", { value: payload, dataType: "json" });
+  };
+  navRow.appendChild(openBtn);
+  setFrameHeight();
+}
+
+function escAttr(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+</script>
+</body>
+</html>
