@@ -1337,18 +1337,19 @@ function updateGame(dt) {
   if (GAME.shake > 0) GAME.shake = Math.max(0, GAME.shake - dt * 45);
   if (GAME.alertTimer > 0) GAME.alertTimer = Math.max(0, GAME.alertTimer - dt);
   // 컨셉아트 책벌레 등장 (데스크 뒤에 앉아 있는 것처럼 하단 클리핑 적용)
+  // 책벌레가 데스크 뒤에 앉아 고개만 내밀도록 위치 및 클리핑 보정
   if (GAME.wormAppeared) {
     const ease = 1 - Math.pow(1 - GAME.wormPopAnim, 3);
-    const swayY = Math.sin(GAME.time * 3.8) * 1.6;
-    const swayX = Math.sin(GAME.time * 1.9) * 1.0;
-    const deskTopY = ASSETS.library_bg ? 166 : 154; // 데스크 상단 경계선
+    const swayY = Math.sin(GAME.time * 3.8) * 1.4;
+    const swayX = Math.sin(GAME.time * 1.9) * 0.8;
+    const deskTopY = ASSETS.library_bg ? 162 : 148; // 데스크 윗선 경계
     const size = 56;
-    const wy = deskTopY - ease * 46 + swayY;
+    const wy = deskTopY - ease * 34 + swayY;        // 아랫부분(책)이 데스크 뒤에 숨도록 낮춤
     const wx = 212 + swayX;
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, VIEW_W, deskTopY); // 데스크 윗선까지만 보이도록 마스킹
+    ctx.rect(0, 0, VIEW_W, deskTopY);               // 데스크 윗선 아래는 전부 가림
     ctx.clip();
     if (ASSETS.bookworm) {
       ctx.drawImage(ASSETS.bookworm, wx, wy, size, size);
