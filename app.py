@@ -10,6 +10,7 @@ import urllib.parse
 import urllib.request
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -19,7 +20,7 @@ from google.genai import types
 
 
 # ─────────────────────────────────────────────────────────
-# 0. 에셋 탐색 (.png.png 이중 확장자 자동 보정) & 이미지 전처리
+# 0. 에셋 탐색 (.png.png 이중 확장자 보정 & mtime 자동 캐시)
 # ─────────────────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 GAME_DIR = os.path.join(BASE_DIR, "game")
@@ -50,10 +51,7 @@ def render_html(raw_html: str):
 
 
 @st.cache_data(show_spinner=False)
-def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: int = 960):
-    path = find_asset(filename)
-    if not path:
-        return ""
+def _encode_asset_cached(path: str, mtime: float, remove_white_bg: bool, max_size: int):
     try:
         with Image.open(path) as im:
             im = im.convert("RGBA")
@@ -78,7 +76,6 @@ def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: 
                         continue
                     visited.add((cx, cy))
                     r, g, b, a = px[cx, cy]
-                    # 우측 하단 미세 워터마크 포함 밝은 외곽 배경 제거
                     in_br_corner = (cx > w * 0.82 and cy > h * 0.82)
                     thresh = 175 if in_br_corner else 215
                     if r > thresh and g > thresh and b > thresh:
@@ -94,6 +91,17 @@ def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: 
             return f"data:image/png;base64,{b64}"
     except Exception:
         return ""
+
+
+def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: int = 960):
+    path = find_asset(filename)
+    if not path:
+        return ""
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        mtime = 0.0
+    return _encode_asset_cached(path, mtime, remove_white_bg, max_size)
 
 
 FAVICON_PATH = find_asset("favicon.png")
@@ -121,7 +129,7 @@ client = get_genai_client()
 
 
 # ─────────────────────────────────────────────────────────
-# 1. 20문항 기준 프롬프트 3종 (기존과 동일)
+# 1. 20문항 기준 프롬프트 3종
 # ─────────────────────────────────────────────────────────
 BLUEPRINT_SYSTEM_PROMPT = """
 당신은 한국 현대문학의 최전선에서 활동하는 단편 소설 기획자입니다.
@@ -198,211 +206,229 @@ FINAL_QUESTION_PROMPT = """
 
 
 # ─────────────────────────────────────────────────────────
-# 2. 공통 다크 서재 & 단행본 명조 서체 CSS
+# 2. 레트로 닌텐도 DS 통일 CSS (열람실 · 표지 · 에필로그 전체)
 # ─────────────────────────────────────────────────────────
 render_html("""
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
 <style>
-header[data-testid="stHeader"] { background: transparent !important; }
-.block-container { padding-top: 1.2rem !important; max-width: 740px !important; }
+@font-face {
+    font-family: 'DungGeunMo';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
 
-@keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(14px); }
+header[data-testid="stHeader"] { background: transparent !important; }
+.block-container { padding-top: 1rem !important; max-width: 720px !important; }
+
+@keyframes retroFadeIn {
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
 }
-@keyframes pageTurnIn {
-    0% { opacity: 0; transform: perspective(1200px) rotateY(-5deg) translateX(8px); }
-    100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) translateX(0); }
+
+@keyframes cursorBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
 }
 
 .stApp {
     background-color: #070605;
     background-image:
-        radial-gradient(ellipse 46% 55% at 50% 0%, rgba(212, 175, 115, 0.12) 0%, rgba(18, 14, 10, 0.45) 55%, rgba(7, 6, 5, 1) 100%);
-    color: #e6dfd5;
-    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif;
+        radial-gradient(ellipse 46% 55% at 50% 0%, rgba(212, 175, 115, 0.10) 0%, rgba(16, 13, 10, 0.45) 55%, rgba(7, 6, 5, 1) 100%);
+    color: #ede6d8;
+    font-family: 'DungGeunMo', monospace;
 }
 
 h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
-    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
-    color: #e6dfd5 !important;
+    font-family: 'DungGeunMo', monospace !important;
+    color: #ede6d8 !important;
 }
 
-.book-cover-outer, .book-cover-outer div, .book-cover-outer span {
-    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
+.retro-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #141210;
+    border: 2px solid rgba(198, 163, 106, 0.45);
+    box-shadow: inset 0 0 0 2px #261f17;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
 }
-.book-cover-outer {
+.retro-brand-title {
+    font-size: 1.25rem;
+    letter-spacing: 4px;
+    color: #f4ece0 !important;
+}
+.retro-brand-sub {
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    color: #a89882 !important;
+}
+
+.retro-cover-bezel {
     max-width: 390px;
-    margin: 14px auto 36px auto;
-    background-color: #ede7da;
-    background-image:
-        radial-gradient(circle at center, transparent 52%, rgba(110, 94, 72, 0.2) 100%),
-        linear-gradient(90deg, rgba(55, 43, 30, 0.18) 0%, rgba(55, 43, 30, 0.04) 5%, transparent 12%);
-    padding: 16px;
-    border-radius: 2px 7px 7px 2px;
-    border-left: 7px solid #352c22;
+    margin: 8px auto 24px auto;
+    background: #161310;
+    border: 3px solid #c8a46e;
     box-shadow:
-        0 26px 60px rgba(0, 0, 0, 0.9),
-        4px 4px 0 #ddd5c3,
-        8px 8px 0 #c6bba4;
-    animation: fadeInUp 0.9s ease-out;
+        inset 0 0 0 3px #2b2218,
+        0 18px 42px rgba(0, 0, 0, 0.9);
+    padding: 14px;
+    animation: retroFadeIn 0.6s ease-out;
 }
-.book-cover-inner {
-    border: 1px solid #a29580;
-    padding: 30px 24px 24px 24px;
+.retro-cover-inner {
+    background: #110e0c;
+    border: 2px solid #634f36;
+    padding: 22px 20px 18px 20px;
     text-align: center;
+    position: relative;
 }
-.book-series-brand {
-    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
-    font-size: 0.92rem;
-    font-weight: 500;
+.retro-cover-brand {
+    font-size: 0.88rem;
     letter-spacing: 5px;
-    color: #463d32 !important;
-    text-transform: uppercase;
+    color: #d8b57c !important;
     margin-bottom: 4px;
 }
-.book-series-sub {
-    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
-    font-size: 0.64rem;
-    font-weight: 400;
-    letter-spacing: 3.2px;
-    color: #7a6e5d !important;
-    text-transform: uppercase;
-    margin-bottom: 24px;
+.retro-cover-sub {
+    font-size: 0.62rem;
+    letter-spacing: 2.6px;
+    color: #8f806d !important;
+    margin-bottom: 18px;
 }
-.book-cover-title {
-    font-size: 1.62rem;
-    font-weight: 500;
-    color: #1c1813 !important;
-    letter-spacing: 0.16em;
+.retro-cover-title {
+    font-size: 1.52rem;
+    color: #f8f1e4 !important;
+    letter-spacing: 3px;
     line-height: 1.45;
-    margin: 0 0 26px 0;
+    margin: 0 0 20px 0;
     word-break: keep-all;
+    text-shadow: 2px 2px 0 #2b2014;
 }
-.croquis-frame {
+.retro-croquis-box {
     width: 100%;
-    aspect-ratio: 3 / 3.35;
-    background-color: #ece6d9;
-    border: 1px solid #b8ad9b;
+    aspect-ratio: 3 / 3.25;
+    background-color: #e6dfd0;
+    border: 2px solid #9e8156;
+    box-shadow: inset 0 0 0 2px #3b2f21;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
 }
-.croquis-frame img {
+.retro-croquis-box img {
     width: 108%;
     height: 116%;
     object-fit: cover;
     object-position: center 15%;
-    filter: grayscale(100%) contrast(138%) brightness(104%);
+    filter: grayscale(100%) contrast(145%) brightness(102%) sepia(18%);
     mix-blend-mode: multiply;
     display: block;
 }
-.book-cover-footer {
-    border-top: 1px solid #c2b6a1;
-    padding-top: 14px;
-    text-align: center;
-    font-size: 0.82rem;
-    font-weight: 400;
-    color: #42392e !important;
-    letter-spacing: 0.16em;
+.retro-cover-footer {
+    border-top: 2px dashed rgba(198, 163, 106, 0.35);
+    padding-top: 12px;
+    font-size: 0.84rem;
+    letter-spacing: 2px;
+    color: #cbb99e !important;
 }
 
-.book-spread, .book-spread div, .book-spread span, .book-spread p {
-    font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
-    color: #211c16 !important;
-}
-.book-spread {
+.retro-reader-window {
     position: relative;
-    background-color: #f3ede0;
+    background-color: #110e0b;
     background-image:
-        linear-gradient(90deg, rgba(72, 54, 32, 0.16) 0%, rgba(72, 54, 32, 0.04) 3.5%, transparent 9%),
-        radial-gradient(circle at center, transparent 58%, rgba(139, 109, 70, 0.13) 100%);
-    padding: 36px 46px 40px 50px;
-    border-radius: 3px 10px 10px 3px;
-    border-left: 7px solid #6b5235;
+        repeating-linear-gradient(
+            0deg,
+            rgba(255, 240, 210, 0.015) 0px,
+            rgba(255, 240, 210, 0.015) 2px,
+            transparent 2px,
+            transparent 4px
+        );
+    border: 3px solid #c8a46e;
     box-shadow:
-        inset 12px 0 22px rgba(92, 68, 40, 0.14),
-        4px 0 0 #e5ddc9,
-        8px 2px 0 #d5cbb4,
-        12px 4px 0 #c3b69c,
-        0 24px 55px rgba(0, 0, 0, 0.88);
-    margin: 6px 0 24px 0;
-    animation: pageTurnIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        inset 0 0 0 3px #2b2218,
+        inset 0 0 0 5px #5c4830,
+        0 20px 48px rgba(0, 0, 0, 0.9);
+    padding: 26px 30px 28px 30px;
+    margin: 6px 0 20px 0;
+    animation: retroFadeIn 0.4s ease-out;
 }
-.book-running-header {
+.retro-reader-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif !important;
-    font-size: 0.74rem;
-    letter-spacing: 2.8px;
-    color: #7c6f5d !important;
-    border-bottom: 1px solid rgba(110, 92, 68, 0.22);
+    font-size: 0.76rem;
+    letter-spacing: 2px;
+    color: #a89476 !important;
+    border-bottom: 2px solid #3d3122;
     padding-bottom: 10px;
-    margin-bottom: 34px;
-    text-transform: uppercase;
+    margin-bottom: 24px;
 }
-.book-chapter-title {
+.retro-chapter-title {
     text-align: center;
     font-size: 1.24rem;
-    font-weight: 500;
-    letter-spacing: 0.18em;
-    color: #1f1a14 !important;
-    margin-bottom: 34px;
+    letter-spacing: 4px;
+    color: #f4e6cc !important;
+    margin-bottom: 26px;
+    text-shadow: 2px 2px 0 #261d12;
 }
-.book-body-text {
-    font-size: 1.01rem;
-    font-weight: 400;
-    line-height: 2.18;
-    letter-spacing: -0.01em;
-    text-align: justify;
+.retro-chapter-title::before,
+.retro-chapter-title::after {
+    content: " ◆ ";
+    font-size: 0.72rem;
+    color: #b8945c;
+    vertical-align: middle;
+}
+.retro-body-text {
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 1.0rem;
+    line-height: 2.1;
+    letter-spacing: 0.2px;
+    color: #efe7d9 !important;
     word-break: keep-all;
+    text-align: left;
 }
-.book-bottom-ornament {
-    margin-top: 34px;
+.retro-end-cursor {
+    margin-top: 24px;
     text-align: center;
     font-size: 0.85rem;
-    letter-spacing: 0.5em;
-    color: #9b8e7b !important;
+    color: #d4b078 !important;
+    animation: cursorBlink 1.3s infinite ease-in-out;
 }
-.epilogue-intro {
+
+.retro-epilogue-intro {
     text-align: center;
-    font-size: 0.97rem;
-    line-height: 2.15;
-    color: #382f24 !important;
-    margin: 8px auto 12px auto;
-    max-width: 460px;
+    font-size: 0.96rem;
+    line-height: 2.05;
+    color: #ded2be !important;
+    margin: 8px auto 10px auto;
+    max-width: 480px;
     word-break: keep-all;
 }
-.epilogue-q-box {
+.retro-q-box {
+    background: #1a1510;
+    border: 2px solid #4a3b2a;
+    padding: 12px 14px;
     font-size: 0.92rem;
-    color: #6b5d4c !important;
-    margin-bottom: 20px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid rgba(110, 92, 68, 0.25);
-    line-height: 1.85;
+    color: #cbb99e !important;
+    margin-bottom: 18px;
+    line-height: 1.75;
 }
-.epilogue-a-box {
-    border-left: 2px solid #8c6d46;
-    padding-left: 20px;
-    font-size: 1.01rem;
-    line-height: 2.15;
-    color: #201b15 !important;
+.retro-a-box {
+    border-left: 3px solid #c8a46e;
+    padding-left: 16px;
+    font-size: 0.99rem;
+    line-height: 2.08;
+    color: #f5eee0 !important;
     word-break: keep-all;
 }
 
 .desk-loading-frame {
     max-width: 520px;
-    margin: 10px auto 20px auto;
-    border: 2px solid rgba(198, 163, 106, 0.35);
-    border-radius: 6px;
+    margin: 10px auto 18px auto;
+    border: 3px solid #c8a46e;
+    box-shadow: inset 0 0 0 2px #2b2218, 0 18px 45px rgba(0, 0, 0, 0.85);
     overflow: hidden;
-    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8);
 }
 .desk-loading-frame img {
     width: 100%;
@@ -411,35 +437,41 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
 }
 
 input, textarea {
-    background-color: #12100d !important;
-    color: #f0e9df !important;
-    border: 1px solid #2e261d !important;
+    background-color: #0e0c0a !important;
+    color: #f4ece0 !important;
+    border: 2px solid #4c3e2e !important;
+    border-radius: 3px !important;
 }
 input:focus, textarea:focus {
-    border-color: #b89867 !important;
-    box-shadow: 0 0 8px rgba(184, 152, 103, 0.25) !important;
+    border-color: #d4b078 !important;
+    box-shadow: 0 0 0 1px #d4b078 !important;
 }
 button[kind="primary"] {
-    background: linear-gradient(135deg, #9e7b47 0%, #6e5023 100%) !important;
+    background: linear-gradient(180deg, #a68149 0%, #6e5023 100%) !important;
     color: #fffaf0 !important;
-    border: 1px solid #c49f66 !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.8px !important;
-    padding: 0.65rem 1.2rem !important;
+    border: 2px solid #dec08a !important;
+    border-radius: 3px !important;
+    letter-spacing: 1px !important;
+    padding: 0.62rem 1.1rem !important;
+    box-shadow: 0 4px 0 #3b2a12 !important;
+}
+button[kind="primary"]:hover {
+    background: linear-gradient(180deg, #b89154 0%, #805d29 100%) !important;
 }
 button[kind="secondary"] {
-    background-color: #14110e !important;
-    color: #a69989 !important;
-    border: 1px solid #2b241c !important;
+    background-color: #171310 !important;
+    color: #c2b49e !important;
+    border: 2px solid #453829 !important;
+    border-radius: 3px !important;
 }
 button[kind="secondary"]:hover {
-    border-color: #8c6d3f !important;
-    color: #ebe2d5 !important;
+    border-color: #b8945c !important;
+    color: #fffaf0 !important;
 }
 
 @media (max-width: 640px) {
-    .book-spread { padding: 28px 24px 30px 28px; }
-    .book-body-text { font-size: 0.96rem; line-height: 2.05; text-align: left; }
+    .retro-reader-window { padding: 20px 18px 22px 18px; }
+    .retro-body-text { font-size: 0.94rem; line-height: 1.98; }
 }
 </style>
 """)
@@ -449,7 +481,7 @@ button[kind="secondary"]:hover {
 # 3. 세션 상태 초기화
 # ─────────────────────────────────────────────────────────
 STATE_DEFAULTS = {
-    "reading_mode": False,
+    "view_mode": "GAME",          # GAME | READER | EPILOGUE_GAME
     "generate_trigger": False,
     "last_game_ts": None,
     "survey_payload": None,
@@ -462,6 +494,7 @@ STATE_DEFAULTS = {
     "current_page": 1,
     "epilogue_question": None,
     "epilogue_answer": None,
+    "return_timestamp": "",
     "scroll_to_book": False,
     "game_instance_id": 0,
 }
@@ -471,7 +504,7 @@ for k, v in STATE_DEFAULTS.items():
 
 
 # ─────────────────────────────────────────────────────────
-# 4. 표지 크로키 & 분할 소설 생성 함수
+# 4. 표지 크로키, 반납 영수증 & 분할 소설 생성 함수
 # ─────────────────────────────────────────────────────────
 def crop_watermark_bytes(img_bytes):
     try:
@@ -566,7 +599,7 @@ def generate_custom_croquis_cover(cover_inputs: dict):
     return img_b64, {"author": author_name}
 
 
-def render_book_cover_html(img_b64, meta, blueprint=None):
+def render_retro_cover_html(img_b64, meta, blueprint=None):
     if not meta:
         meta = {"author": "기록자"}
     novel_title = (
@@ -582,24 +615,214 @@ def render_book_cover_html(img_b64, meta, blueprint=None):
     else:
         img_tag = """
         <svg viewBox="0 0 200 240" width="68%" height="68%" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="100" cy="120" r="62" stroke="#3a3228" stroke-width="1" stroke-dasharray="4 3"/>
-            <path d="M60 165 C85 110, 115 110, 140 75" stroke="#231e18" stroke-width="1.4"/>
-            <path d="M140 165 C115 110, 85 110, 60 75" stroke="#231e18" stroke-width="0.9" stroke-opacity="0.6"/>
+            <circle cx="100" cy="120" r="62" stroke="#3a3228" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <path d="M60 165 C85 110, 115 110, 140 75" stroke="#231e18" stroke-width="1.8"/>
+            <path d="M140 165 C115 110, 85 110, 60 75" stroke="#231e18" stroke-width="1.2" stroke-opacity="0.65"/>
             <circle cx="100" cy="120" r="4" fill="#231e18"/>
         </svg>
         """
 
     return f"""
-    <div class="book-cover-outer">
-        <div class="book-cover-inner">
-            <div class="book-series-brand">UNLIVED</div>
-            <div class="book-series-sub">ARCHIVE OF POSSIBLE WORLDS</div>
-            <div class="book-cover-title">{safe_title}</div>
-            <div class="croquis-frame">{img_tag}</div>
-            <div class="book-cover-footer">{safe_author}의 기록</div>
+    <div class="retro-cover-bezel">
+        <div class="retro-cover-inner">
+            <div class="retro-cover-brand">UNLIVED</div>
+            <div class="retro-cover-sub">ARCHIVE OF POSSIBLE WORLDS</div>
+            <div class="retro-cover-title">{safe_title}</div>
+            <div class="retro-croquis-box">{img_tag}</div>
+            <div class="retro-cover-footer">{safe_author}의 기록</div>
         </div>
     </div>
     """
+
+
+def render_receipt_card_component(novel_title: str, author: str, question: str, answer: str, return_ts: str):
+    """로욜라 도서관 반납 영수증 (브라우저 Canvas로 DungGeunMo 한글 렌더링 + PNG 저장)"""
+    clean_ans = re.sub(r"\s+", " ", (answer or "").strip())
+    excerpt = clean_ans[:110] + ("…" if len(clean_ans) > 110 else "")
+    payload_json = json.dumps({
+        "title": novel_title or "나의 가능세계",
+        "author": author or "기록자",
+        "question": question or "",
+        "excerpt": excerpt,
+        "ts": return_ts or "",
+    }, ensure_ascii=False)
+
+    receipt_html = f"""
+    <!DOCTYPE html>
+    <html lang="ko">
+    <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face {{
+        font-family: 'DungGeunMo';
+        src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+        font-weight: normal;
+        font-style: normal;
+      }}
+      body {{
+        margin: 0;
+        padding: 6px 0;
+        background: transparent;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-family: 'DungGeunMo', monospace;
+      }}
+      canvas {{
+        width: 340px;
+        max-width: 96%;
+        height: auto;
+        image-rendering: pixelated;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+        border: 2px solid #4a3b29;
+      }}
+      .dl-btn {{
+        margin-top: 12px;
+        background: linear-gradient(180deg, #a68149 0%, #6e5023 100%);
+        color: #fffaf0;
+        border: 2px solid #dec08a;
+        font-family: 'DungGeunMo', monospace;
+        font-size: 14px;
+        letter-spacing: 1px;
+        padding: 9px 22px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #3b2a12;
+      }}
+      .dl-btn:hover {{ background: linear-gradient(180deg, #b89154 0%, #805d29 100%); }}
+    </style>
+    </head>
+    <body>
+      <canvas id="receiptCanvas" width="420" height="580"></canvas>
+      <button class="dl-btn" id="dlBtn">🧾 반납 영수증 이미지 저장 (.png)</button>
+      <script>
+        const DATA = {payload_json};
+        const c = document.getElementById("receiptCanvas");
+        const ctx = c.getContext("2d");
+
+        function wrapText(text, maxWidth, font) {{
+          ctx.font = font;
+          const lines = [];
+          let line = "";
+          for (const ch of text) {{
+            if (ctx.measureText(line + ch).width > maxWidth && line.length > 0) {{
+              lines.push(line);
+              line = ch;
+            }} else {{
+              line += ch;
+            }}
+          }}
+          if (line) lines.push(line);
+          return lines;
+        }}
+
+        function drawReceipt() {{
+          const W = c.width;
+          const qLines = wrapText("Q. " + DATA.question, W - 76, "14px DungGeunMo, monospace").slice(0, 3);
+          const aLines = wrapText("“" + DATA.excerpt + "”", W - 76, "14px DungGeunMo, monospace").slice(0, 6);
+          const H = 370 + qLines.length * 22 + aLines.length * 22;
+          c.height = H;
+
+          ctx.fillStyle = "#0e0c0a";
+          ctx.fillRect(0, 0, W, H);
+
+          const pad = 16;
+          ctx.fillStyle = "#efe8d8";
+          ctx.beginPath();
+          ctx.moveTo(pad, pad + 8);
+          for (let x = pad; x < W - pad; x += 12) {{
+            ctx.lineTo(x + 6, pad);
+            ctx.lineTo(Math.min(x + 12, W - pad), pad + 8);
+          }}
+          ctx.lineTo(W - pad, H - pad - 8);
+          for (let x = W - pad; x > pad; x -= 12) {{
+            ctx.lineTo(x - 6, H - pad);
+            ctx.lineTo(Math.max(x - 12, pad), H - pad - 8);
+          }}
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "rgba(90, 74, 52, 0.05)";
+          for (let y = pad + 10; y < H - pad - 10; y += 6) {{
+            ctx.fillRect(pad + 6, y, W - pad * 2 - 12, 1);
+          }}
+
+          ctx.fillStyle = "#221b14";
+          ctx.textAlign = "center";
+          ctx.font = "22px DungGeunMo, monospace";
+          ctx.fillText("LOYOLA LIBRARY", W / 2, 62);
+          ctx.font = "12px DungGeunMo, monospace";
+          ctx.fillStyle = "#6e5d49";
+          ctx.fillText("UNLIVED · ARCHIVE OF POSSIBLE WORLDS", W / 2, 82);
+
+          const drawDash = (yy) => {{
+            ctx.fillStyle = "#8a7861";
+            for (let x = 34; x < W - 34; x += 8) ctx.fillRect(x, yy, 4, 2);
+          }};
+          drawDash(98);
+
+          ctx.textAlign = "left";
+          ctx.font = "13px DungGeunMo, monospace";
+          ctx.fillStyle = "#4d4032";
+          ctx.fillText("STATUS   : 정상 반납 완료", 38, 126);
+          ctx.fillText("DATE     : " + DATA.ts, 38, 148);
+          ctx.fillText("BORROWER : " + DATA.author, 38, 170);
+
+          drawDash(188);
+
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#1c1610";
+          ctx.font = "20px DungGeunMo, monospace";
+          ctx.fillText("《 " + DATA.title + " 》", W / 2, 222);
+
+          drawDash(240);
+
+          ctx.textAlign = "left";
+          let curY = 268;
+          ctx.fillStyle = "#6b5a46";
+          ctx.font = "14px DungGeunMo, monospace";
+          for (const ql of qLines) {{
+            ctx.fillText(ql, 38, curY);
+            curY += 22;
+          }}
+          curY += 8;
+          ctx.fillStyle = "#1f1912";
+          for (const al of aLines) {{
+            ctx.fillText(al, 38, curY);
+            curY += 22;
+          }}
+
+          const barY = H - 78;
+          drawDash(barY - 14);
+          ctx.fillStyle = "#221b14";
+          let bx = 66;
+          const seedStr = DATA.title + DATA.author + DATA.ts;
+          for (let i = 0; i < 42; i++) {{
+            const code = seedStr.charCodeAt(i % seedStr.length) || 65;
+            const bw = (code % 3 === 0) ? 4 : 2;
+            ctx.fillRect(bx, barY, bw, 28);
+            bx += bw + ((code % 2 === 0) ? 4 : 3);
+            if (bx > W - 70) break;
+          }}
+          ctx.textAlign = "center";
+          ctx.font = "11px DungGeunMo, monospace";
+          ctx.fillStyle = "#6e5d49";
+          ctx.fillText("SOGANG · LOYOLA ARCHIVE · NO. 0014", W / 2, H - 30);
+        }}
+
+        document.fonts.load('16px DungGeunMo').then(drawReceipt).catch(drawReceipt);
+        setTimeout(drawReceipt, 350);
+
+        document.getElementById("dlBtn").addEventListener("click", () => {{
+          const a = document.createElement("a");
+          a.download = "unlived_receipt_" + DATA.title.replace(/\\s+/g, "_") + ".png";
+          a.href = c.toDataURL("image/png");
+          a.click();
+        }});
+      </script>
+    </body>
+    </html>
+    """
+    components.html(receipt_html, height=560)
 
 
 def generate_blueprint_task(user_data_str: str) -> dict:
@@ -742,7 +965,7 @@ def build_download_text() -> str:
 
 
 def reset_to_game():
-    st.session_state.reading_mode = False
+    st.session_state.view_mode = "GAME"
     st.session_state.generate_trigger = False
     st.session_state.blueprint = None
     st.session_state.chapters = {}
@@ -752,47 +975,59 @@ def reset_to_game():
     st.session_state.current_page = 1
     st.session_state.epilogue_question = None
     st.session_state.epilogue_answer = None
+    st.session_state.return_timestamp = ""
     st.session_state.game_instance_id += 1
 
 
 # ─────────────────────────────────────────────────────────
-# 5. 메인 라우팅: [모드 1] 소울실버풍 픽셀 게임 <-> [모드 2] 단행본 열람실
+# 5. 메인 라우팅: [GAME] <-> [READER] <-> [EPILOGUE_GAME]
 # ─────────────────────────────────────────────────────────
 desk_book_uri = load_asset_data_uri("desk_book.png", max_size=960)
+logo_uri = load_asset_data_uri("logo.png", max_size=520)
+bookworm_uri = load_asset_data_uri("bookworm.png", remove_white_bg=True, max_size=384)
+library_bg_uri = load_asset_data_uri("loyola_library.png", max_size=960)
 
-if not st.session_state.reading_mode:
-    logo_uri = load_asset_data_uri("logo.png", max_size=520)
-    bookworm_uri = load_asset_data_uri("bookworm.png", remove_white_bg=True, max_size=384)
-    # 새 로욜라 도서관(학생 열람실) 이미지를 최우선 로드 (없으면 내장 열람실 씬 자동 사용)
-    library_bg_uri = load_asset_data_uri("loyola_library.png", max_size=960)
+if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
+    is_epilogue = (st.session_state.view_mode == "EPILOGUE_GAME")
+    bp = st.session_state.blueprint or {}
+    meta = st.session_state.cover_meta or {}
 
     game_result = unlived_game_component(
+        mode="EPILOGUE" if is_epilogue else "MAIN",
+        novel_title=bp.get("novel_title", "나의 가능세계"),
+        author_name=meta.get("author", "기록자"),
         logo_uri=logo_uri,
         bookworm_uri=bookworm_uri,
         library_bg_uri=library_bg_uri,
         desk_book_uri=desk_book_uri,
-        key=f"unlived_ds_{st.session_state.game_instance_id}",
+        key=f"unlived_ds_{st.session_state.view_mode}_{st.session_state.game_instance_id}",
     )
 
     if isinstance(game_result, dict) and game_result.get("ts"):
         if game_result["ts"] != st.session_state.last_game_ts:
             st.session_state.last_game_ts = game_result["ts"]
-            st.session_state.survey_payload = game_result
-            st.session_state.reading_mode = True
-            st.session_state.generate_trigger = True
-            st.rerun()
+            action = game_result.get("action", "submit_survey")
+
+            if action == "return_reader":
+                st.session_state.view_mode = "READER"
+                st.rerun()
+            elif action == "restart_game":
+                reset_to_game()
+                st.rerun()
+            else:
+                st.session_state.survey_payload = game_result
+                st.session_state.view_mode = "READER"
+                st.session_state.generate_trigger = True
+                st.rerun()
 
 else:
-    top_l, top_r = st.columns([3, 1])
-    with top_l:
-        render_html(
-            "<div style='font-family:Cormorant Garamond, Noto Serif KR, serif; font-size:1.55rem; letter-spacing:5px; color:#f4ece0;'>unlived</div>"
-            "<div style='font-size:0.78rem; color:#9e9283; margin-top:-2px;'>아직 살지 못한 나의 가능세계</div>"
-        )
-    with top_r:
-        if st.button("운동장으로", use_container_width=True):
-            reset_to_game()
-            st.rerun()
+    render_html(
+        "<div class='retro-top-bar'>"
+        "<div><div class='retro-brand-title'>unlived</div>"
+        "<div class='retro-brand-sub'>LOYOLA ARCHIVE · READING MODE</div></div>"
+        "<div class='retro-brand-sub'>◆ 16-BIT CHRONICLE</div>"
+        "</div>"
+    )
 
     if st.session_state.generate_trigger:
         st.session_state.generate_trigger = False
@@ -838,7 +1073,7 @@ else:
 
         try:
             executor = get_executor()
-            stage_text.write("서사의 결을 정리하고 단행본 표지를 준비하고 있습니다...")
+            stage_text.write("서사의 결을 정리하고 표지를 준비하고 있습니다...")
 
             bp_future = executor.submit(generate_blueprint_task, user_data)
             cover_future = executor.submit(generate_custom_croquis_cover, cover_inputs)
@@ -873,7 +1108,7 @@ else:
     bp = st.session_state.blueprint
     if bp:
         render_html(
-            render_book_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
+            render_retro_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
         )
         render_html('<div id="book-reader-anchor"></div>')
 
@@ -883,6 +1118,23 @@ else:
                 <script>
                 const anchor = window.parent.document.getElementById('book-reader-anchor');
                 if (anchor) { anchor.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+                try {
+                  const AC = window.AudioContext || window.webkitAudioContext;
+                  if (AC) {
+                    const ac = new AC();
+                    const buf = ac.createBuffer(1, ac.sampleRate * 0.08, ac.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length) * 0.12;
+                    const src = ac.createBufferSource();
+                    src.buffer = buf;
+                    const flt = ac.createBiquadFilter();
+                    flt.type = 'bandpass';
+                    flt.frequency.value = 1800;
+                    src.connect(flt);
+                    flt.connect(ac.destination);
+                    src.start();
+                  }
+                } catch (e) {}
                 </script>
                 """,
                 height=0,
@@ -902,14 +1154,14 @@ else:
 
             render_html(
                 f"""
-                <div class="book-spread">
-                    <div class="book-running-header">
+                <div class="retro-reader-window">
+                    <div class="retro-reader-header">
                         <span>UNLIVED</span>
-                        <span>{safe_book_title}</span>
+                        <span>《{safe_book_title}》</span>
                     </div>
-                    <div class="book-chapter-title">{safe_ch_title}</div>
-                    <div class="book-body-text">{safe_body}</div>
-                    <div class="book-bottom-ornament">·</div>
+                    <div class="retro-chapter-title">{safe_ch_title}</div>
+                    <div class="retro-body-text">{safe_body}</div>
+                    <div class="retro-end-cursor">▼</div>
                 </div>
                 """
             )
@@ -917,12 +1169,12 @@ else:
             nav_l, nav_c, nav_r = st.columns([1.2, 1.4, 1.2])
             with nav_l:
                 if page > 1:
-                    if st.button("← 이전 장", use_container_width=True):
+                    if st.button("◀ 이전 장", use_container_width=True):
                         st.session_state.current_page = page - 1
                         st.session_state.scroll_to_book = True
                         st.rerun()
             with nav_r:
-                if st.button("다음 장 →", type="primary", use_container_width=True):
+                if st.button("다음 장 ▶", type="primary", use_container_width=True):
                     st.session_state.current_page = page + 1
                     st.session_state.scroll_to_book = True
                     st.rerun()
@@ -931,18 +1183,18 @@ else:
             if not st.session_state.epilogue_answer:
                 render_html(
                     f"""
-                    <div class="book-spread">
-                        <div class="book-running-header">
+                    <div class="retro-reader-window">
+                        <div class="retro-reader-header">
                             <span>UNLIVED</span>
-                            <span>{safe_book_title}</span>
+                            <span>《{safe_book_title}》</span>
                         </div>
-                        <div class="book-chapter-title">남겨진 질문</div>
-                        <div class="epilogue-intro">
+                        <div class="retro-chapter-title">남겨진 질문</div>
+                        <div class="retro-epilogue-intro">
                             책장이 덮이기 전,<br>
                             건너편의 나에게 단 하나의 질문을 건넬 수 있습니다.<br><br>
                             아직 묻지 못한 말이 있다면 아래에 조용히 남겨두세요.
                         </div>
-                        <div class="book-bottom-ornament">·</div>
+                        <div class="retro-end-cursor">▼</div>
                     </div>
                     """
                 )
@@ -956,12 +1208,12 @@ else:
 
                 q_col1, q_col2 = st.columns([1, 2])
                 with q_col1:
-                    if st.button("← 이전 장", use_container_width=True):
+                    if st.button("◀ 이전 장", use_container_width=True):
                         st.session_state.current_page = 4
                         st.session_state.scroll_to_book = True
                         st.rerun()
                 with q_col2:
-                    if st.button("질문 건네기", type="primary", use_container_width=True):
+                    if st.button("질문 건네기 ▶", type="primary", use_container_width=True):
                         if not user_q or len(user_q.strip()) < 2:
                             st.warning("질문을 두 글자 이상 입력해 주세요.")
                         else:
@@ -969,6 +1221,8 @@ else:
                                 for i in range(1, 5):
                                     ensure_chapter_loaded(i)
                                 answer = generate_epilogue_answer(user_q.strip())
+                                kst = timezone(timedelta(hours=9))
+                                st.session_state.return_timestamp = datetime.now(kst).strftime("%Y.%m.%d %H:%M")
                                 st.session_state.epilogue_question = user_q.strip()
                                 st.session_state.epilogue_answer = answer
                                 st.session_state.scroll_to_book = True
@@ -978,37 +1232,55 @@ else:
                 safe_a = html.escape(st.session_state.epilogue_answer).replace("\n", "<br>")
                 render_html(
                     f"""
-                    <div class="book-spread">
-                        <div class="book-running-header">
+                    <div class="retro-reader-window">
+                        <div class="retro-reader-header">
                             <span>UNLIVED</span>
-                            <span>{safe_book_title}</span>
+                            <span>《{safe_book_title}》</span>
                         </div>
-                        <div class="book-chapter-title">남겨진 질문</div>
-                        <div class="epilogue-q-box">“{safe_q}”</div>
-                        <div class="epilogue-a-box">{safe_a}</div>
-                        <div class="book-bottom-ornament">·</div>
+                        <div class="retro-chapter-title">남겨진 질문</div>
+                        <div class="retro-q-box">“{safe_q}”</div>
+                        <div class="retro-a-box">{safe_a}</div>
+                        <div class="retro-end-cursor">■</div>
                     </div>
                     """
                 )
 
+                if st.button("🌙 책 덮고 도서관 나서기 ▶", type="primary", use_container_width=True):
+                    st.session_state.view_mode = "EPILOGUE_GAME"
+                    st.session_state.game_instance_id += 1
+                    st.rerun()
+
                 fin_c1, fin_c2 = st.columns(2)
                 with fin_c1:
-                    if st.button("← 처음부터 다시 읽기", use_container_width=True):
+                    if st.button("◀ 처음부터 다시 읽기", use_container_width=True):
                         st.session_state.current_page = 1
                         st.session_state.scroll_to_book = True
                         st.rerun()
                 with fin_c2:
                     st.download_button(
-                        label="소설 전문 저장하기 (.txt)",
+                        label="📥 소설 전문 저장 (.txt)",
                         data=build_download_text().encode("utf-8"),
                         file_name=f"unlived_{bp.get('novel_title', 'novel')}.txt",
                         mime="text/plain",
-                        type="primary",
                         use_container_width=True,
                     )
 
+                st.markdown("---")
+                render_html(
+                    "<div style='text-align:center; font-size:0.86rem; color:#c8a46e; letter-spacing:2px; margin-bottom:6px;'>"
+                    "◆ LOYOLA LIBRARY RETURN RECEIPT ◆</div>"
+                )
+                meta = st.session_state.cover_meta or {}
+                render_receipt_card_component(
+                    novel_title=bp.get("novel_title", "나의 가능세계"),
+                    author=meta.get("author", "기록자"),
+                    question=st.session_state.epilogue_question,
+                    answer=st.session_state.epilogue_answer,
+                    return_ts=st.session_state.return_timestamp,
+                )
+
         st.markdown("---")
-        with st.expander("작가의 시선 · 서사 설계 노트"):
+        with st.expander("◆ 작가의 시선 · 서사 설계 노트"):
             st.markdown(f"**• 서사 구조:** {bp.get('archetype', '')}")
             st.markdown(f"**• 가면과 방어기제의 역설:** {bp.get('unconscious_habit', '')}")
             irony = bp.get("cross_irony", {})
