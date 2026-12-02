@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>unlived</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=DungGeunMo&family=Noto+Serif+KR:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  @font-face {
+    font-family: 'DungGeunMo';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #070605;
+    color: #ede6d8;
+    font-family: 'DungGeunMo', 'Noto Serif KR', monospace;
+    overflow-x: hidden;
+  }
+
+  .ds-shell {
+    max-width: 660px;
+    margin: 0 auto;
+    padding: 8px 6px 14px 6px;
+  }
+
+  /* 상단 스크린 프레임 */
+  .top-bezel {
+    position: relative;
+    background: #141210;
+    border: 2px solid rgba(198, 163, 106, 0.35);
+    border-radius: 10px 10px 4px 4px;
+    padding: 10px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+  }
+  .bezel-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 0 4px;
+    font-size: 12px;
+    color: #9e9283;
+    letter-spacing: 2px;
+  }
+  .sound-btn {
+    background: #1c1814;
+    border: 1px solid rgba(198, 163, 106, 0.35);
+    color: #d6c8b4;
+    font-family: 'DungGeunMo', monospace;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .sound-btn:hover { border-color: #d4af73; color: #fff; }
+
+  .screen-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #0b0a09;
+    border: 2px solid #2b241c;
+    overflow: hidden;
+    border-radius: 3px;
+  }
+  canvas#gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+  }
+
+  /* 타이틀 오버레이 */
+  .title-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 35%, rgba(28, 24, 19, 0.92) 0%, #070605 85%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 15;
+    padding: 20px;
+    transition: opacity 0.6s ease;
+  }
+  .title-overlay.hidden { opacity: 0; pointer-events: none; }
+  .title-logo-img {
+    width: 210px;
+    max-width: 60%;
+    height: auto;
+    filter: invert(0.92) sepia(0.12);
+    margin-bottom: 26px;
+  }
+  .title-logo-text {
+    font-family: 'Cormorant Garamond', 'Noto Serif KR', serif;
+    font-size: 46px;
+    letter-spacing: 11px;
+    color: #f4ece0;
+    margin-bottom: 30px;
+    font-weight: 400;
+  }
+  .enter-btn {
+    background: transparent;
+    color: #f0e4ce;
+    border: 1.5px solid #c49f66;
+    font-family: 'DungGeunMo', monospace;
+    font-size: 16px;
+    letter-spacing: 3px;
+    padding: 11px 30px;
+    cursor: pointer;
+    transition: all 0.2s;
+    animation: gentleBlink 2.2s infinite ease-in-out;
+  }
+  .enter-btn:hover {
+    background: #9e7b47;
+    color: #fff;
+    box-shadow: 0 0 18px rgba(196, 159, 102, 0.45);
+  }
+  @keyframes gentleBlink {
+    0%, 100% { opacity: 0.82; }
+    50% { opacity: 1; }
+  }
+
+  /* 문자 알림 팝업 */
+  .sms-banner {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    background: rgba(18, 20, 17, 0.95);
+    border: 2px solid #d5dec8;
+    color: #eef4e6;
+    padding: 10px 12px;
+    z-index: 12;
+    font-size: 13px;
+    line-height: 1.55;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+    transform: translateY(-130%);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sms-banner.show { transform: translateY(0); }
+  .sms-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #a9bd9b;
+    margin-bottom: 4px;
+  }
+  .sms-close {
+    margin-top: 6px;
+    background: #2f3b2c;
+    border: 1px solid #9ab08d;
+    color: #eef4e6;
+    font-family: 'DungGeunMo', monospace;
+    font-size: 12px;
+    padding: 3px 10px;
+    cursor: pointer;
+    float: right;
+  }
+
+  /* 힌지 구분선 */
+  .ds-hinge {
+    height: 10px;
+    margin: 0 14px;
+    background: linear-gradient(180deg, #0b0908 0%, #241e18 50%, #0b0908 100%);
+    border-left: 1px solid rgba(198, 163, 106, 0.25);
+    border-right: 1px solid rgba(198, 163, 106, 0.25);
+  }
+
+  /* 하단 터치 / 대화 스크린 */
+  .bottom-bezel {
+    background: #141210;
+    border: 2px solid rgba(198, 163, 106, 0.35);
+    border-radius: 4px 4px 12px 12px;
+    padding: 12px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+  }
+
+  /* 탐색 모드 컨트롤러 (D-Pad + 상태창) */
+  .explore-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .objective-box {
+    background: #0d0c0a;
+    border: 2px solid #3c3226;
+    padding: 11px 14px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #e9e0d2;
+    min-height: 54px;
+  }
+  .objective-tag {
+    color: #c8a46e;
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .controls-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 10px 2px 10px;
+    gap: 12px;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: 44px 44px 44px;
+    grid-template-rows: 42px 42px 42px;
+    gap: 3px;
+    user-select: none;
+  }
+  .dpad-btn {
+    background: #231e18;
+    border: 2px solid #4a3d2e;
+    color: #e6dfd5;
+    font-family: 'DungGeunMo', monospace;
+    font-size: 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    touch-action: none;
+  }
+  .dpad-btn:active, .dpad-btn.pressed {
+    background: #8c6d46;
+    border-color: #e2c088;
+    color: #fff;
+  }
+  .dpad-center {
+    background: #171410;
+    border: 1px solid #2e261d;
+    border-radius: 4px;
+  }
+  .hint-middle {
+    flex: 1;
+    text-align: center;
+    font-size: 12px;
+    color: #8f8475;
+    line-height: 1.6;
+  }
+  .action-btn {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #9e7b47, #684b20);
+    border: 2px solid #d4b078;
+    color: #fffaf0;
+    font-family: 'DungGeunMo', monospace;
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .action-btn:active { transform: scale(0.94); }
+
+  /* RPG 대화 / 설문 패널 */
+  .dialogue-panel {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dialogue-panel.active { display: flex; }
+
+  .dlg-box {
+    background: #0e0c0a;
+    border: 2px solid #c8a46e;
+    border-radius: 4px;
+    padding: 13px 15px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    min-height: 88px;
+    box-shadow: inset 0 0 0 2px #2a2219;
+  }
+  .portrait-box {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    background: #1b1611;
+    border: 1.5px solid #755d3d;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .portrait-box img {
+    width: 92%;
+    height: 92%;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  .dlg-content { flex: 1; }
+  .dlg-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .speaker-name {
+    font-size: 13px;
+    color: #d8b57c;
+    letter-spacing: 1px;
+  }
+  .step-progress {
+    font-size: 11px;
+    color: #8c8070;
+  }
+  .dlg-text {
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: #f3ece0;
+    word-break: keep-all;
+  }
+
+  /* 선택지 / 입력 영역 */
+  .input-area {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .choice-btn {
+    width: 100%;
+    text-align: left;
+    background: #1a1612;
+    border: 1.5px solid #3c3226;
+    color: #e6dfd5;
+    font-family: 'DungGeunMo', 'Noto Serif KR', monospace;
+    font-size: 13.5px;
+    line-height: 1.5;
+    padding: 9px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    word-break: keep-all;
+  }
+  .choice-btn:hover, .choice-btn.selected {
+    background: #2c2319;
+    border-color: #d4af73;
+    color: #fffaf0;
+  }
+  .choice-btn.selected::before {
+    content: "▶ ";
+    color: #e2be84;
+  }
+
+  .chip-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .chip-btn {
+    background: #1a1612;
+    border: 1.5px solid #3c3226;
+    color: #dcd3c4;
+    font-family: 'DungGeunMo', monospace;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .chip-btn.selected {
+    background: #362919;
+    border-color: #e2be84;
+    color: #fff;
+  }
+
+  .retro-input, .retro-textarea, .retro-select {
+    width: 100%;
+    background: #0c0a08;
+    border: 1.5px solid #4c3e2e;
+    color: #f4ece0;
+    font-family: 'Noto Serif KR', 'DungGeunMo', serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    outline: none;
+  }
+  .retro-textarea {
+    min-height: 76px;
+    resize: vertical;
+    line-height: 1.6;
+  }
+  .retro-input:focus, .retro-textarea:focus, .retro-select:focus {
+    border-color: #d4af73;
+  }
+  .sub-label {
+    font-size: 12px;
+    color: #a89b89;
+    margin-top: 4px;
+    margin-bottom: 2px;
+  }
+
+  /* 도서관 회원증 폼 (PART 0 묶음) */
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .card-full { grid-column: 1 / -1; }
+  .field-wrap { display: flex; flex-direction: column; gap: 3px; }
+  .field-label { font-size: 12px; color: #c5b59d; }
+
+  .dlg-nav-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .nav-btn {
+    background: #1b1713;
+    border: 1.5px solid #423628;
+    color: #b5a795;
+    font-family: 'DungGeunMo', monospace;
+    font-size: 13.5px;
+    padding: 9px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .nav-btn:hover { border-color: #a68555; color: #fff; }
+  .nav-btn.primary {
+    flex: 1;
+    background: linear-gradient(135deg, #9e7b47 0%, #6e5023 100%);
+    border-color: #d4b078;
+    color: #fffaf0;
+  }
+  .nav-btn.primary:hover {
+    background: linear-gradient(135deg, #b38d54 0%, #82602b 100%);
+  }
+  .warn-msg {
+    color: #e69d73;
+    font-size: 12.5px;
+    margin-top: 2px;
+  }
+
+  @media (max-width: 480px) {
+    .ds-shell { padding: 4px 2px 10px 2px; }
+    .card-grid { grid-template-columns: 1fr; }
+    .hint-middle { display: none; }
+    .controls-row { justify-content: space-around; }
+    .chip-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="ds-shell" id="dsRoot">
+  <!-- 상단 스크린 -->
+  <div class="top-bezel">
+    <div class="bezel-bar">
+      <span id="locationLabel">UNLIVED</span>
+      <button class="sound-btn" id="soundToggle">🔊 SFX ON</button>
+    </div>
+    <div class="screen-wrap">
+      <canvas id="gameCanvas" width="320" height="240"></canvas>
+
+      <!-- 문자 알림 팝업 -->
+      <div class="sms-banner" id="smsBanner">
+        <div class="sms-header">
+          <span>✉ [로욜라 도서관]</span>
+          <span>방금 전</span>
+        </div>
+        <div>연체된 도서 1권이 있습니다.<br>오늘 안에 반납하지 않으면 기록이 소실됩니다.</div>
+        <button class="sms-close" id="smsCloseBtn">확인</button>
+      </div>
+
+      <!-- 타이틀 화면 (설명 없이 unlived + 입장 버튼만) -->
+      <div class="title-overlay" id="titleOverlay">
+        <div id="titleBrandSlot">
+          <div class="title-logo-text">unlived</div>
+        </div>
+        <button class="enter-btn" id="enterBtn">입장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ds-hinge"></div>
+
+  <!-- 하단 인터랙션 스크린 -->
+  <div class="bottom-bezel">
+    <!-- 탐색 모드 UI -->
+    <div class="explore-panel" id="explorePanel">
+      <div class="objective-box" id="objectiveBox">
+        <div class="objective-tag" id="objectiveTag">SYSTEM</div>
+        <div id="objectiveText">입장하기를 눌러 시작하세요.</div>
+      </div>
+      <div class="controls-row">
+        <div class="dpad">
+          <div></div>
+          <button class="dpad-btn" data-dir="up">▲</button>
+          <div></div>
+          <button class="dpad-btn" data-dir="left">◀</button>
+          <div class="dpad-center"></div>
+          <button class="dpad-btn" data-dir="right">▶</button>
+          <div></div>
+          <button class="dpad-btn" data-dir="down">▼</button>
+          <div></div>
+        </div>
+        <div class="hint-middle">
+          방향키 / WASD 이동<br>
+          스페이스 / 화면 터치로 이동·확인
+        </div>
+        <button class="action-btn" id="actionBtn">A</button>
+      </div>
+    </div>
+
+    <!-- 포켓몬식 대화 / 설문 UI -->
+    <div class="dialogue-panel" id="dialoguePanel">
+      <div class="dlg-box">
+        <div class="portrait-box" id="portraitBox"></div>
+        <div class="dlg-content">
+          <div class="dlg-header-row">
+            <span class="speaker-name" id="speakerName">책벌레 사서</span>
+            <span class="step-progress" id="stepProgress"></span>
+          </div>
+          <div class="dlg-text" id="dlgText"></div>
+        </div>
+      </div>
+      <div class="input-area" id="inputArea"></div>
+      <div class="warn-msg" id="warnMsg"></div>
+      <div class="dlg-nav-row" id="dlgNavRow"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// 1. Streamlit 양방향 통신 브리지 (빌드 불필요)
+// ─────────────────────────────────────────────────────────
+function sendToStreamlit(type, data) {
+  window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, data || {}), "*");
+}
+function setFrameHeight() {
+  const root = document.getElementById("dsRoot");
+  if (!root) return;
+  const h = Math.ceil(root.getBoundingClientRect().height) + 18;
+  sendToStreamlit("streamlit:setFrameHeight", { height: h });
+}
+const resizeObs = new ResizeObserver(() => setFrameHeight());
+resizeObs.observe(document.getElementById("dsRoot"));
+
+// 에셋 이미지 객체 (Python에서 base64로 전달받음)
+const ASSETS = {
+  logo: null,
+  bookworm: null,
+  library_bg: null,
+  desk_book: null,
+  bookwormSrc: ""
+};
+
+function loadAssetImage(dataUri, key) {
+  if (!dataUri) return;
+  const img = new Image();
+  img.onload = () => {
+    ASSETS[key] = img;
+    if (key === "bookworm") {
+      ASSETS.bookwormSrc = dataUri;
+      updatePortrait();
+    }
+    if (key === "logo") {
+      const slot = document.getElementById("titleBrandSlot");
+      slot.innerHTML = `<img src="${dataUri}" class="title-logo-img" alt="unlived" />`;
+    }
+  };
+  img.src = dataUri;
+}
+
+window.addEventListener("message", (event) => {
+  if (!event.data || event.data.type !== "streamlit:render") return;
+  const args = event.data.args || {};
+  if (args.logo_uri && !ASSETS.logo) loadAssetImage(args.logo_uri, "logo");
+  if (args.bookworm_uri && !ASSETS.bookworm) loadAssetImage(args.bookworm_uri, "bookworm");
+  if (args.library_bg_uri && !ASSETS.library_bg) loadAssetImage(args.library_bg_uri, "library_bg");
+  if (args.desk_book_uri && !ASSETS.desk_book) loadAssetImage(args.desk_book_uri, "desk_book");
+  setFrameHeight();
+});
+
+sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+setTimeout(setFrameHeight, 120);
+
+// ─────────────────────────────────────────────────────────
+// 2. 레트로 8비트 사운드 (Web Audio API)
+// ─────────────────────────────────────────────────────────
+let audioCtx = null;
+let sfxEnabled = true;
+
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function playBeep(freq, duration, type = "square", gainVal = 0.05) {
+  if (!sfxEnabled || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+const SFX = {
+  sms: () => {
+    playBeep(520, 0.08, "square", 0.05);
+    setTimeout(() => playBeep(680, 0.08, "square", 0.05), 95);
+    setTimeout(() => playBeep(520, 0.08, "square", 0.05), 210);
+  },
+  door: () => {
+    playBeep(330, 0.09, "triangle", 0.07);
+    setTimeout(() => playBeep(440, 0.09, "triangle", 0.07), 80);
+    setTimeout(() => playBeep(587, 0.14, "triangle", 0.07), 160);
+  },
+  alert: () => {
+    playBeep(880, 0.07, "square", 0.07);
+    setTimeout(() => playBeep(1174, 0.16, "square", 0.07), 75);
+  },
+  select: () => playBeep(660, 0.05, "square", 0.045),
+  blip: () => playBeep(440 + Math.random() * 80, 0.025, "square", 0.02),
+  chime: () => {
+    playBeep(523, 0.08, "triangle", 0.06);
+    setTimeout(() => playBeep(659, 0.08, "triangle", 0.06), 90);
+    setTimeout(() => playBeep(784, 0.18, "triangle", 0.06), 180);
+  }
+};
+
+document.getElementById("soundToggle").addEventListener("click", () => {
+  initAudio();
+  sfxEnabled = !sfxEnabled;
+  document.getElementById("soundToggle").textContent = sfxEnabled ? "🔊 SFX ON" : "🔇 SFX OFF";
+});
+
+// ─────────────────────────────────────────────────────────
+// 3. 게임 상태 & 서강대 운동장 → 로욜라 언덕 → 도서관 엔진
+// ─────────────────────────────────────────────────────────
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const GAME = {
+  scene: "TITLE", // TITLE | FIELD | LIBRARY | DIALOGUE | BOOK_DESK | SUBMITTED
+  fadeAlpha: 0,
+  fadeDir: 0,
+  fadeCallback: null,
+  time: 0,
+  shake: 0,
+  smsShown: false,
+  smsDismissed: false,
+  bookReturned: false,
+  wormAppeared: false,
+  wormPopAnim: 0,
+  alertTimer: 0,
+  targetPoint: null,
+  player: {
+    x: 160,
+    y: 300,
+    dir: "up",
+    step: 0,
+    moving: false
+  },
+  keys: { up: false, down: false, left: false, right: false }
+};
+
+function setObjective(tag, text) {
+  document.getElementById("objectiveTag").textContent = tag;
+  document.getElementById("objectiveText").textContent = text;
+}
+
+function triggerFade(callback) {
+  GAME.fadeDir = 1;
+  GAME.fadeCallback = callback;
+}
+
+// 입장 버튼
+document.getElementById("enterBtn").addEventListener("click", () => {
+  initAudio();
+  SFX.select();
+  document.getElementById("titleOverlay").classList.add("hidden");
+  GAME.scene = "FIELD";
+  GAME.player = { x: 160, y: 298, dir: "up", step: 0, moving: false };
+  document.getElementById("locationLabel").textContent = "서강대학교 대운동장";
+  setObjective("SOGANG FIELD", "잠시 후 휴대폰이 울립니다...");
+
+  setTimeout(() => {
+    GAME.smsShown = true;
+    GAME.shake = 12;
+    SFX.sms();
+    document.getElementById("smsBanner").classList.add("show");
+    setObjective("문자 수신", "로욜라 언덕을 올라 도서관에서 연체된 책을 반납하세요.");
+  }, 650);
+});
+
+document.getElementById("smsCloseBtn").addEventListener("click", () => {
+  SFX.select();
+  document.getElementById("smsBanner").classList.remove("show");
+  GAME.smsDismissed = true;
+});
+
+// 키보드 조작
+window.addEventListener("keydown", (e) => {
+  const tag = document.activeElement ? document.activeElement.tagName : "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", " "].includes(e.key)) {
+    e.preventDefault();
+  }
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { GAME.keys.up = true; GAME.targetPoint = null; }
+  if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { GAME.keys.down = true; GAME.targetPoint = null; }
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { GAME.keys.left = true; GAME.targetPoint = null; }
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { GAME.keys.right = true; GAME.targetPoint = null; }
+
+  if (e.key === " " || e.key === "Enter" || e.key === "z" || e.key === "Z") {
+    handleActionPress();
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") GAME.keys.up = false;
+  if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") GAME.keys.down = false;
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") GAME.keys.left = false;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") GAME.keys.right = false;
+});
+
+// 가상 D-Pad 조작 (모바일 + 마우스)
+document.querySelectorAll(".dpad-btn").forEach((btn) => {
+  const dir = btn.dataset.dir;
+  const press = (ev) => {
+    ev.preventDefault();
+    initAudio();
+    GAME.keys[dir] = true;
+    GAME.targetPoint = null;
+    btn.classList.add("pressed");
+  };
+  const release = (ev) => {
+    ev.preventDefault();
+    GAME.keys[dir] = false;
+    btn.classList.remove("pressed");
+  };
+  btn.addEventListener("mousedown", press);
+  btn.addEventListener("mouseup", release);
+  btn.addEventListener("mouseleave", release);
+  btn.addEventListener("touchstart", press, { passive: false });
+  btn.addEventListener("touchend", release, { passive: false });
+  btn.addEventListener("touchcancel", release, { passive: false });
+});
+
+document.getElementById("actionBtn").addEventListener("click", () => {
+  initAudio();
+  handleActionPress();
+});
+
+// 캔버스 터치/클릭 이동
+canvas.addEventListener("pointerdown", (e) => {
+  initAudio();
+  if (GAME.scene !== "FIELD" && GAME.scene !== "LIBRARY") return;
+  if (GAME.smsShown && !GAME.smsDismissed) {
+    document.getElementById("smsBanner").classList.remove("show");
+    GAME.smsDismissed = true;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const cx = ((e.clientX - rect.left) / rect.width) * 320;
+  const cy = ((e.clientY - rect.top) / rect.height) * 240;
+
+  if (GAME.scene === "FIELD") {
+    const camY = getFieldCamY();
+    GAME.targetPoint = { x: cx, y: cy + camY };
+  } else if (GAME.scene === "LIBRARY") {
+    GAME.targetPoint = { x: cx, y: cy };
+  }
+});
+
+function handleActionPress() {
+  if (GAME.scene === "FIELD") {
+    if (GAME.smsShown && !GAME.smsDismissed) {
+      document.getElementById("smsBanner").classList.remove("show");
+      GAME.smsDismissed = true;
+      SFX.select();
+      return;
+    }
+    // 표지판 확인
+    if (Math.hypot(GAME.player.x - 104, GAME.player.y - 186) < 28) {
+      SFX.select();
+      setObjective("표지판", "「 ↑ 로욜라 도서관 (LOYOLA LIBRARY) 」");
+      return;
+    }
+    // 도서관 문 진입
+    if (GAME.player.y <= 116 && GAME.player.x >= 134 && GAME.player.x <= 186) {
+      enterLibrary();
+    }
+  } else if (GAME.scene === "LIBRARY") {
+    if (!GAME.bookReturned && GAME.player.y <= 165 && GAME.player.x >= 106 && GAME.player.x <= 214) {
+      doReturnBook();
+    }
+  }
+}
+
+function enterLibrary() {
+  if (GAME.fadeDir !== 0) return;
+  SFX.door();
+  GAME.targetPoint = null;
+  document.getElementById("smsBanner").classList.remove("show");
+  triggerFade(() => {
+    GAME.scene = "LIBRARY";
+    GAME.player = { x: 160, y: 214, dir: "up", step: 0, moving: false };
+    GAME.bookReturned = false;
+    GAME.wormAppeared = false;
+    document.getElementById("locationLabel").textContent = "로욜라 도서관 내부";
+    setObjective("LOYOLA LIBRARY", "중앙 반납 데스크로 다가가 연체된 책을 반납하세요.");
+  });
+}
+
+function doReturnBook() {
+  GAME.bookReturned = true;
+  GAME.targetPoint = null;
+  SFX.chime();
+  setObjective("반납 완료", "연체된 책을 데스크에 올려두었다. 이제 입구 쪽으로 나가보자.");
+}
+
+function triggerBookwormEvent() {
+  GAME.wormAppeared = true;
+  GAME.targetPoint = null;
+  GAME.keys = { up: false, down: false, left: false, right: false };
+  GAME.player.dir = "up";
+  GAME.alertTimer = 1.0;
+  GAME.wormPopAnim = 0.01;
+  SFX.alert();
+  setObjective("!", "누군가 뒤에서 말을 걸었다...!");
+
+  setTimeout(() => {
+    GAME.scene = "DIALOGUE";
+    openDialogueMode();
+  }, 950);
+}
+
+// 충돌 검사 (FIELD: 320x352 월드)
+function canMoveField(nx, ny) {
+  if (nx < 14 || nx > 306 || ny < 98 || ny > 336) return false;
+  // 도서관 본체 좌우 벽 (문 x:140~180 제외)
+  if (ny < 108 && (nx < 140 || nx > 180)) return false;
+  // 언덕 좌우 나무숲 (통로 x:116~204 확보)
+  if (ny >= 112 && ny <= 214 && (nx < 114 || nx > 206)) return false;
+  // 스탠드 좌우 (계단 통로 x:116~204)
+  if (ny > 214 && ny <= 238 && (nx < 114 || nx > 206)) return false;
+  return true;
+}
+
+// 충돌 검사 (LIBRARY: 320x240 실내)
+function canMoveLibrary(nx, ny) {
+  if (nx < 54 || nx > 266 || ny < 150 || ny > 224) return false;
+  return true;
+}
+
+function getFieldCamY() {
+  return Math.max(0, Math.min(112, GAME.player.y - 135));
+}
+
+function updateGame(dt) {
+  GAME.time += dt;
+  if (GAME.shake > 0) GAME.shake = Math.max(0, GAME.shake - dt * 45);
+  if (GAME.alertTimer > 0) GAME.alertTimer = Math.max(0, GAME.alertTimer - dt);
+  if (GAME.wormAppeared && GAME.wormPopAnim < 1) {
+    GAME.wormPopAnim = Math.min(1, GAME.wormPopAnim + dt * 3.4);
+  }
+
+  // 페이드 전환
+  if (GAME.fadeDir !== 0) {
+    GAME.fadeAlpha += GAME.fadeDir * dt * 2.8;
+    if (GAME.fadeDir === 1 && GAME.fadeAlpha >= 1) {
+      GAME.fadeAlpha = 1;
+      if (GAME.fadeCallback) GAME.fadeCallback();
+      GAME.fadeCallback = null;
+      GAME.fadeDir = -1;
+    } else if (GAME.fadeDir === -1 && GAME.fadeAlpha <= 0) {
+      GAME.fadeAlpha = 0;
+      GAME.fadeDir = 0;
+    }
+    return;
+  }
+
+  if (GAME.scene !== "FIELD" && GAME.scene !== "LIBRARY") return;
+  if (GAME.alertTimer > 0) return;
+
+  let dx = 0, dy = 0;
+  if (GAME.keys.up) dy -= 1;
+  if (GAME.keys.down) dy += 1;
+  if (GAME.keys.left) dx -= 1;
+  if (GAME.keys.right) dx += 1;
+
+  // 터치 타겟 이동
+  if (dx === 0 && dy === 0 && GAME.targetPoint) {
+    const tdx = GAME.targetPoint.x - GAME.player.x;
+    const tdy = GAME.targetPoint.y - GAME.player.y;
+    const dist = Math.hypot(tdx, tdy);
+    if (dist > 4) {
+      dx = tdx / dist;
+      dy = tdy / dist;
+    } else {
+      GAME.targetPoint = null;
+    }
+  }
+
+  if (dx !== 0 || dy !== 0) {
+    if (GAME.smsShown && !GAME.smsDismissed) {
+      document.getElementById("smsBanner").classList.remove("show");
+      GAME.smsDismissed = true;
+    }
+    const len = Math.hypot(dx, dy);
+    dx /= len;
+    dy /= len;
+
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      GAME.player.dir = dy < 0 ? "up" : "down";
+    } else {
+      GAME.player.dir = dx < 0 ? "left" : "right";
+    }
+
+    const speed = GAME.scene === "FIELD" ? 112 : 92;
+    const nx = GAME.player.x + dx * speed * dt;
+    const ny = GAME.player.y + dy * speed * dt;
+    const check = GAME.scene === "FIELD" ? canMoveField : canMoveLibrary;
+
+    if (check(nx, GAME.player.y)) GAME.player.x = nx;
+    if (check(GAME.player.x, ny)) GAME.player.y = ny;
+
+    GAME.player.moving = true;
+    GAME.player.step += dt * 9;
+
+    // 도서관 문에 닿으면 바로 입장
+    if (GAME.scene === "FIELD" && GAME.player.y <= 104 && GAME.player.x >= 140 && GAME.player.x <= 180) {
+      enterLibrary();
+    }
+    // 도서관 반납 데스크 도달 시 자동 반납
+    if (GAME.scene === "LIBRARY" && !GAME.bookReturned && GAME.player.y <= 156 && GAME.player.x >= 112 && GAME.player.x <= 208) {
+      doReturnBook();
+    }
+    // 반납 후 나가려고 아래로 걸으면 책벌레 이벤트 발동!
+    if (GAME.scene === "LIBRARY" && GAME.bookReturned && !GAME.wormAppeared && GAME.player.y >= 184) {
+      triggerBookwormEvent();
+    }
+  } else {
+    GAME.player.moving = false;
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// 4. 픽셀 그래픽 렌더링 (게임보이 모노톤 운동장 -> 컬러 도서관 -> 펼쳐진 책)
+// ─────────────────────────────────────────────────────────
+function drawPixelTree(x, y) {
+  // Game Boy 모노톤 둥근 픽셀 나무
+  ctx.fillStyle = "#5c6b54";
+  ctx.fillRect(x + 6, y + 16, 4, 6);
+  ctx.fillStyle = "#263023";
+  ctx.fillRect(x + 2, y + 2, 12, 14);
+  ctx.fillRect(x, y + 5, 16, 8);
+  ctx.fillStyle = "#4c5c46";
+  ctx.fillRect(x + 3, y + 3, 10, 9);
+  ctx.fillStyle = "#8ca181";
+  ctx.fillRect(x + 4, y + 4, 5, 4);
+}
+
+function drawPlayer(x, y, mono) {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const walkOffset = GAME.player.moving ? (Math.floor(GAME.player.step) % 2 === 0 ? -1 : 1) : 0;
+
+  // 그림자
+  ctx.fillStyle = mono ? "rgba(29,36,27,0.35)" : "rgba(0,0,0,0.45)";
+  ctx.fillRect(px - 5, py + 5, 10, 3);
+
+  // 다리
+  ctx.fillStyle = mono ? "#1d241b" : "#222938";
+  ctx.fillRect(px - 4, py + 2 + (walkOffset > 0 ? 1 : 0), 3, 4);
+  ctx.fillRect(px + 1, py + 2 + (walkOffset < 0 ? 1 : 0), 3, 4);
+
+  // 외투/몸통
+  ctx.fillStyle = mono ? "#44523f" : "#9c3b36";
+  ctx.fillRect(px - 5, py - 5, 10, 8);
+  ctx.fillStyle = mono ? "#dce5d0" : "#e8dec8";
+  ctx.fillRect(px - 2, py - 4, 4, 5);
+
+  // 머리 & 모자
+  ctx.fillStyle = mono ? "#eef4e4" : "#f5d7b8";
+  ctx.fillRect(px - 4, py - 12, 8, 7);
+  ctx.fillStyle = mono ? "#1d241b" : "#2e241d";
+  ctx.fillRect(px - 5, py - 14, 10, 4);
+  if (GAME.player.dir !== "up") {
+    ctx.fillStyle = "#141813";
+    ctx.fillRect(px - 3, py - 9, 2, 2);
+    ctx.fillRect(px + 1, py - 9, 2, 2);
+  }
+}
+
+function drawField() {
+  const camY = getFieldCamY();
+  ctx.save();
+  if (GAME.shake > 0) {
+    ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+  }
+  ctx.translate(0, -Math.round(camY));
+
+  // 배경 모노톤 잔디/지반 (게임보이 포켓몬 감성)
+  ctx.fillStyle = "#dce5d0";
+  ctx.fillRect(0, 0, 320, 352);
+
+  // 1) 하단 서강대 대운동장 (줄무늬 잔디 + 붉은빛 모노 트랙)
+  ctx.fillStyle = "#b5c2a8";
+  ctx.fillRect(8, 240, 304, 104); // 트랙
+  for (let i = 0; i < 12; i++) {
+    ctx.fillStyle = i % 2 === 0 ? "#9eb092" : "#899c7e";
+    ctx.fillRect(20 + i * 23.3, 250, 24, 84);
+  }
+  // 축구장 하얀 라인 & 센터 서클
+  ctx.strokeStyle = "#eef4e4";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(24, 254, 272, 76);
+  ctx.beginPath();
+  ctx.moveTo(160, 254);
+  ctx.lineTo(160, 330);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(160, 292, 16, 0, Math.PI * 2);
+  ctx.stroke();
+  // 골대
+  ctx.strokeRect(20, 280, 6, 24);
+  ctx.strokeRect(294, 280, 6, 24);
+
+  // 2) 하얀 스탠드 (좌우 반원형 스탠드 느낌)
+  ctx.fillStyle = "#eef4e4";
+  ctx.fillRect(10, 218, 102, 18);
+  ctx.fillRect(208, 218, 102, 18);
+  ctx.fillStyle = "#6c7d64";
+  ctx.fillRect(10, 224, 102, 3);
+  ctx.fillRect(10, 230, 102, 3);
+  ctx.fillRect(208, 224, 102, 3);
+  ctx.fillRect(208, 230, 102, 3);
+
+  // 3) 중앙 로욜라 언덕길 (돌계단)
+  ctx.fillStyle = "#cfd9c3";
+  ctx.fillRect(118, 106, 84, 134);
+  ctx.fillStyle = "#8a9980";
+  for (let sy = 122; sy <= 232; sy += 14) {
+    ctx.fillRect(122, sy, 76, 2);
+  }
+  // 도트 질감 점
+  ctx.fillStyle = "#9dad92";
+  for (let gx = 126; gx < 196; gx += 12) {
+    for (let gy = 114; gy < 236; gy += 16) {
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+  }
+
+  // 4) 언덕 좌우 픽셀 나무숲
+  for (let ty = 112; ty <= 194; ty += 22) {
+    for (let tx = 10; tx <= 94; tx += 22) drawPixelTree(tx, ty);
+    for (let tx = 212; tx <= 296; tx += 22) drawPixelTree(tx, ty);
+  }
+
+  // 표지판
+  ctx.fillStyle = "#263023";
+  ctx.fillRect(98, 178, 14, 10);
+  ctx.fillRect(104, 188, 2, 6);
+  ctx.fillStyle = "#eef4e4";
+  ctx.fillRect(100, 180, 10, 6);
+  ctx.fillStyle = "#263023";
+  ctx.fillRect(102, 182, 6, 1);
+  ctx.fillRect(102, 184, 4, 1);
+
+  // 5) 상단 로욜라 도서관 외관
+  ctx.fillStyle = "#44523f";
+  ctx.fillRect(36, 16, 248, 86);
+  ctx.fillStyle = "#c8d4bc";
+  ctx.fillRect(42, 22, 236, 74);
+  // 로욜라 특유의 수평 창문 밴드
+  ctx.fillStyle = "#2b3628";
+  for (let wy = 32; wy <= 62; wy += 16) {
+    for (let wx = 52; wx <= 250; wx += 22) {
+      ctx.fillRect(wx, wy, 16, 9);
+    }
+  }
+  // 지붕 및 현판
+  ctx.fillStyle = "#263023";
+  ctx.fillRect(32, 12, 256, 8);
+  ctx.fillRect(118, 68, 84, 13);
+  ctx.fillStyle = "#eef4e4";
+  ctx.font = "9px DungGeunMo, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("LOYOLA LIBRARY", 160, 78);
+
+  // 도서관 출입문
+  ctx.fillStyle = "#1d241b";
+  ctx.fillRect(142, 82, 36, 22);
+  ctx.fillStyle = "#7a8c70";
+  ctx.fillRect(145, 85, 14, 19);
+  ctx.fillRect(161, 85, 14, 19);
+
+  // 문 앞 반짝이는 안내 화살표
+  const bob = Math.sin(GAME.time * 5) * 3;
+  ctx.fillStyle = "#1d241b";
+  ctx.beginPath();
+  ctx.moveTo(160, 114 + bob);
+  ctx.lineTo(154, 106 + bob);
+  ctx.lineTo(166, 106 + bob);
+  ctx.closePath();
+  ctx.fill();
+
+  // 플레이어
+  drawPlayer(GAME.player.x, GAME.player.y, true);
+
+  ctx.restore();
+}
+
+function drawLibrary() {
+  // 따뜻한 컬러 도서관 실내 배경
+  if (ASSETS.library_bg) {
+    ctx.drawImage(ASSETS.library_bg, 0, 0, 320, 240);
+  } else {
+    // 이미지 미업로드 시 자체 픽셀 폴백
+    ctx.fillStyle = "#1b120c";
+    ctx.fillRect(0, 0, 320, 240);
+    ctx.fillStyle = "#4d2f1d";
+    ctx.fillRect(28, 36, 264, 188);
+    ctx.fillStyle = "#2e1c11";
+    ctx.fillRect(110, 112, 100, 32);
+  }
+
+  // 모서리 은은한 촛불 비네팅 (분위기 보정)
+  const grad = ctx.createRadialGradient(160, 120, 70, 160, 120, 185);
+  grad.addColorStop(0, "rgba(0,0,0,0)");
+  grad.addColorStop(1, "rgba(10,6,3,0.48)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 320, 240);
+
+  // 반납 전 데스크 위 반짝이 표시
+  if (!GAME.bookReturned) {
+    const pulse = 0.5 + 0.5 * Math.sin(GAME.time * 6);
+    ctx.fillStyle = `rgba(255, 224, 138, ${0.45 + pulse * 0.5})`;
+    ctx.fillRect(156, 128, 8, 8);
+    ctx.fillStyle = "#fff8dc";
+    ctx.fillRect(158, 130, 4, 4);
+  } else {
+    // 반납된 붉은 책
+    ctx.fillStyle = "#7a1f1f";
+    ctx.fillRect(154, 127, 12, 9);
+    ctx.fillStyle = "#e8dcc0";
+    ctx.fillRect(155, 134, 10, 2);
+  }
+
+  // 책벌레 등장 (데스크 뒤에서 불쑥!)
+  if (GAME.wormAppeared) {
+    const ease = 1 - Math.pow(1 - GAME.wormPopAnim, 3);
+    const bob = Math.sin(GAME.time * 3.5) * 1.5;
+    const wy = 118 - ease * 26 + bob;
+    if (ASSETS.bookworm) {
+      ctx.drawImage(ASSETS.bookworm, 138, wy, 44, 44);
+    } else {
+      ctx.fillStyle = "#88d95b";
+      ctx.fillRect(154, wy + 12, 12, 22);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(153, wy + 15, 5, 5);
+      ctx.fillRect(160, wy + 15, 5, 5);
+    }
+  }
+
+  // 플레이어
+  drawPlayer(GAME.player.x, GAME.player.y, false);
+
+  // 느낌표(!) 말풍선
+  if (GAME.alertTimer > 0) {
+    const ax = Math.round(GAME.player.x);
+    const ay = Math.round(GAME.player.y - 26);
+    ctx.fillStyle = "#fffaf0";
+    ctx.fillRect(ax - 7, ay - 9, 14, 14);
+    ctx.strokeStyle = "#221810";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(ax - 7, ay - 9, 14, 14);
+    ctx.fillStyle = "#c9382b";
+    ctx.fillRect(ax - 1, ay - 6, 2, 6);
+    ctx.fillRect(ax - 1, ay + 1, 2, 2);
+  }
+}
+
+function drawBookDesk() {
+  if (ASSETS.desk_book) {
+    ctx.drawImage(ASSETS.desk_book, 0, 0, 320, 240);
+  } else {
+    ctx.fillStyle = "#1a130d";
+    ctx.fillRect(0, 0, 320, 240);
+    ctx.fillStyle = "#5c3b22";
+    ctx.fillRect(0, 155, 320, 85);
+    ctx.fillStyle = "#efe5cf";
+    ctx.fillRect(85, 142, 150, 56);
+  }
+  // 촛불 주변 부유하는 금빛 먼지 입자
+  for (let i = 0; i < 10; i++) {
+    const mx = 75 + ((i * 29 + GAME.time * 8) % 175);
+    const my = 145 - ((i * 19 + GAME.time * 12) % 75);
+    const a = 0.25 + 0.55 * Math.abs(Math.sin(GAME.time * 2 + i));
+    ctx.fillStyle = `rgba(255, 226, 158, ${a})`;
+    ctx.fillRect(Math.round(mx), Math.round(my), 2, 2);
+  }
+  const grad = ctx.createRadialGradient(160, 130, 80, 160, 120, 190);
+  grad.addColorStop(0, "rgba(0,0,0,0)");
+  grad.addColorStop(1, "rgba(10,6,3,0.52)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 320, 240);
+}
+
+function renderLoop(ts) {
+  if (!renderLoop.last) renderLoop.last = ts;
+  const dt = Math.min(0.05, (ts - renderLoop.last) / 1000);
+  renderLoop.last = ts;
+
+  updateGame(dt);
+
+  ctx.clearRect(0, 0, 320, 240);
+  if (GAME.scene === "FIELD" || GAME.scene === "TITLE") {
+    drawField();
+  } else if (GAME.scene === "LIBRARY" || GAME.scene === "DIALOGUE") {
+    drawLibrary();
+  } else {
+    drawBookDesk();
+  }
+
+  if (GAME.fadeAlpha > 0) {
+    ctx.fillStyle = `rgba(7, 6, 5, ${GAME.fadeAlpha})`;
+    ctx.fillRect(0, 0, 320, 240);
+  }
+  requestAnimationFrame(renderLoop);
+}
+requestAnimationFrame(renderLoop);
+
+// ─────────────────────────────────────────────────────────
+// 5. 포켓몬식 20문항 대화 시퀀스 & 답변 수집
+// ─────────────────────────────────────────────────────────
+const ANSWERS = {
+  p0_q1: "", p0_q2: 25, p0_q3: "", p0_q4_type: "", p0_q4_custom: "",
+  p0_q4_detail: "", p0_q5: "", p0_q6: "", p0_q7: "",
+  p1_q1: "", p1_q2: "", p1_q3: "", p1_q3_reason: "",
+  p1_q4: "", p1_q5: "", p1_q6: [], p1_q7: "",
+  p1_q8: "", p1_q9: "", p1_q10: "", p1_q10_reason: "",
+  p2_q11: "", p2_q13: "", p2_q14: "", p2_q14_reason: "",
+  p3_q15: "", p3_q16: "", p3_q17: "",
+  p4_q18: "", p4_q20: "", p4_q21: "",
+  p5_q23: ""
+};
+
+const DIALOGUE_STEPS = [
+  {
+    type: "intro",
+    text: "잠깐! 그냥 가려고? 방금 반납한 책 말고, 여기 네 이름으로 오래전부터 맡겨진 소설이 한 권 더 있어."
+  },
+  {
+    type: "intro",
+    text: "지금의 네가 걸어갈 미래와, 다른 선택을 했다면 존재했을 너의 이야기야. 서고에서 꺼내주기 전에 몇 가지만 확인해도 될까?"
+  },
+  {
+    type: "profile_card",
+    tag: "회원증 대조",
+    text: "먼저 대출 기록부터 맞춰보자. 여기 빈칸에 지금의 너에 대해 적어줘."
+  },
+  {
+    type: "choice", key: "p1_q1", tag: "1 / 20",
+    text: "지친 하루의 끝, 너를 가장 편안하게 만드는 공간은 어디야?",
+    options: [
+      "A. 익숙한 사람들의 대화와 웃음소리가 들리는 거실",
+      "B. 햇살과 음악이 흐르는 조용한 나만의 방",
+      "C. 좋아하는 일에 몰입할 수 있는 작업실",
+      "D. 낯선 풍경과 새로운 사람들을 만날 수 있는 거리"
+    ]
+  },
+  {
+    type: "choice", key: "p1_q2", tag: "2 / 20",
+    text: "예상치 못한 문제가 갑자기 터졌을 때, 너는 가장 먼저 어떻게 해?",
+    options: [
+      "A. 상황을 분석하고 해결 방법을 체계적으로 정리한다.",
+      "B. 일단 행동하며 해결책을 찾아 나간다.",
+      "C. 주변 사람들과 이야기하며 의견을 구한다.",
+      "D. 잠시 거리를 두고 혼자 생각을 정리한다."
+    ]
+  },
+  {
+    type: "choice_reason", key: "p1_q3", reasonKey: "p1_q3_reason", tag: "3 / 20",
+    text: "갈림길 앞에 섰어. 둘 중 하나만 고를 수 있다면 어느 쪽이야?",
+    options: [
+      "A. 안정적이고 예측 가능하지만 익숙한 길",
+      "B. 불확실하지만 새로운 가능성이 열려 있는 길"
+    ],
+    reasonLabel: "그 길을 고른 이유 (선택)"
+  },
+  {
+    type: "choice", key: "p1_q4", tag: "4 / 20",
+    text: "여러 사람과 함께 있을 때의 너는 주로 어떤 모습이지?",
+    options: [
+      "A. 먼저 말을 꺼내고 분위기를 이끄는 사람",
+      "B. 다른 사람의 이야기를 듣고 공감하는 사람",
+      "C. 상황을 정리하고 방향을 제시하는 사람",
+      "D. 조용히 지켜보지만 가까운 사람에게는 다른 모습을 보여주는 사람"
+    ]
+  },
+  {
+    type: "choice", key: "p1_q5", tag: "5 / 20",
+    text: "누군가에게 크게 상처받거나 실망했을 때, 너는 보통 어떻게 반응해?",
+    options: [
+      "A. 감정을 직접 표현하고 상대방과 대화한다.",
+      "B. 혼자 시간을 보내며 감정을 정리한다.",
+      "C. 아무렇지 않은 척하며 평소처럼 행동한다.",
+      "D. 상대방과 거리를 두고 관계를 다시 생각한다."
+    ]
+  },
+  {
+    type: "multi3", key: "p1_q6", tag: "6 / 20",
+    text: "지금 네 삶에서 가장 중요하게 붙들고 있는 가치 3가지를 순서대로 골라줘.",
+    options: [
+      "자유와 독립성", "성취와 성장", "안정과 평온", "사랑과 깊은 유대",
+      "인정과 명예", "새로운 경험과 자극", "경제적 풍요", "온전한 나만의 시간"
+    ]
+  },
+  {
+    type: "choice", key: "p1_q7", tag: "7 / 20",
+    text: "다른 사람과의 관계에서 가장 견디기 힘든 순간은 언제야?",
+    options: [
+      "A. 나의 선택과 자유를 통제하려 할 때",
+      "B. 나의 존재나 노력이 인정받지 못할 때",
+      "C. 신뢰했던 사람이 약속을 어기거나 거짓말할 때",
+      "D. 소중한 사람에게 외면받거나 멀어졌다고 느낄 때",
+      "E. 나의 감정이나 생각을 이해받지 못할 때"
+    ]
+  },
+  {
+    type: "textarea", key: "p1_q8", tag: "8 / 20",
+    text: "반대로, 지금까지 살면서 가장 깊은 행복이나 뭉클함을 느꼈던 순간은 언제였어?",
+    placeholder: "예: 밤새 준비한 일이 드디어 인정받았을 때, 누군가 내 속마음을 먼저 알아봐 주었을 때"
+  },
+  {
+    type: "text", key: "p1_q9", tag: "9 / 20",
+    text: "주변 사람들이 생각하는 너와, 네가 아는 진짜 너 사이에 차이가 있다면 어떤 거야?",
+    placeholder: "예: 겉으로는 차분하고 계획적으로 보이지만 속으로는 즉흥적인 낭만을 바람"
+  },
+  {
+    type: "choice_reason", key: "p1_q10", reasonKey: "p1_q10_reason", tag: "10 / 20",
+    text: "지금 네 삶에서 가장 중요한 사람은 누구야?",
+    options: ["A. 가족", "B. 연인", "C. 친구", "D. 동료", "E. 나 자신", "F. 기타"],
+    reasonLabel: "그 사람이 중요한 이유 (선택)"
+  },
+  {
+    type: "textarea", key: "p2_q11", tag: "11 / 20",
+    text: "좋아, 이제 조금 더 오래된 기억의 서고로 들어가 보자. 지금의 너를 만드는 데 가장 큰 영향을 준 과거의 한 장면과, 그 이후의 변화는 뭐야?",
+    placeholder: "만남, 대화, 도전, 실패, 이별 등 떠오르는 구체적인 장면을 적어줘."
+  },
+  {
+    type: "text", key: "p2_q13", tag: "12 / 20",
+    text: "오랫동안 버리지 못하고 간직하고 있는 물건이 있어? 그 물건과 담긴 기억을 알려줘. (소설 표지에 쓰일지도 몰라.)",
+    placeholder: "예: 오래된 편지, 여행지에서 산 낡은 열쇠고리, 할머니의 사진"
+  },
+  {
+    type: "choice_reason", key: "p2_q14", reasonKey: "p2_q14_reason", tag: "13 / 20",
+    text: "과거의 너와 지금의 너를 비교했을 때, 가장 크게 달라진 점은 뭐야?",
+    options: [
+      "A. 삶에서 중요하게 생각하는 가치",
+      "B. 사람들과 관계를 맺는 방식",
+      "C. 실패와 도전을 받아들이는 태도",
+      "D. 꿈과 미래에 대한 생각",
+      "E. 감정을 표현하고 다루는 방식"
+    ],
+    reasonLabel: "어떤 계기로 달라졌어? (선택)"
+  },
+  {
+    type: "textarea", key: "p3_q15", tag: "14 / 20",
+    text: "이제 지금의 네가 걸어가는 길 끝을 들여다볼게. 지금 가장 이루고 싶은 목표와, 그걸 위해 하고 있는 선택이나 노력은 뭐야?",
+    placeholder: "직업, 공부, 인간관계, 생활 방식 등 무엇이든 좋아."
+  },
+  {
+    type: "choice", key: "p3_q16", tag: "15 / 20",
+    text: "미래를 떠올릴 때, 마음 한구석에서 가장 두려운 건 뭐야?",
+    options: [
+      "A. 원하는 목표를 이루지 못하는 것",
+      "B. 경제적으로 불안정해지는 것",
+      "C. 중요한 사람들과 멀어지는 것",
+      "D. 타인의 기대에 맞추다 나 자신을 잃는 것",
+      "E. 도전하지 않은 채 후회하는 것"
+    ]
+  },
+  {
+    type: "text", key: "p3_q17", tag: "16 / 20",
+    text: "시간이 흘러 어떤 사람이 되더라도, 절대 잃고 싶지 않은 너의 모습이나 가치는?",
+    placeholder: "예: 타인의 아픔에 무뎌지지 않는 태도, 나만의 호기심"
+  },
+  {
+    type: "textarea", key: "p4_q18", tag: "17 / 20",
+    text: "자, 이제 네가 선택하지 않은 건너편 서랍을 열어보자. 현실적으로 어렵지만 모든 제약이 사라진다면, 한 번쯤 살아보고 싶은 삶과 그 이유는 뭐야?",
+    placeholder: "돈, 시간, 타인의 시선이 모두 사라졌을 때 살아보고 싶은 구체적인 삶"
+  },
+  {
+    type: "choice", key: "p4_q20", tag: "18 / 20",
+    text: "다른 선택을 한 너의 삶에서는 무엇이 가장 크게 달라져 있을까?",
+    options: [
+      "A. 직업과 사회적 역할",
+      "B. 살아가는 장소와 환경",
+      "C. 인간관계와 소중한 사람들",
+      "D. 성격과 가치관",
+      "E. 일상과 생활 방식"
+    ]
+  },
+  {
+    type: "choice", key: "p4_q21", tag: "19 / 20",
+    text: "그 다른 선택을 한 너를 만날 수 있다면, 몇 살의 너를 보고 싶어?",
+    options: ["지금과 비슷한 나이", "20대 후반", "30대", "40대", "50대", "60대 이상"]
+  },
+  {
+    type: "text", key: "p5_q23", tag: "20 / 20",
+    text: "마지막 질문이야. 아무리 다른 삶을 살았더라도, 두 세계의 너에게 똑같이 남아 있을 모습은 뭐라고 생각해?",
+    placeholder: "예: 비 오는 날 창밖을 오래 바라보는 버릇, 혼자 정리하는 시간"
+  },
+  {
+    type: "outro",
+    text: "다 확인했어. ...찾았다. 서고 맨 안쪽에 네 이름으로 꽂혀 있었네. 자, 저쪽 나무 책상 위에 펼쳐 둘게."
+  }
+];
+
+let dlgIdx = 0;
+let typingTimer = null;
+
+function updatePortrait() {
+  const box = document.getElementById("portraitBox");
+  if (ASSETS.bookwormSrc) {
+    box.innerHTML = `<img src="${ASSETS.bookwormSrc}" alt="책벌레" />`;
+  } else {
+    box.innerHTML = `<span style="font-size:28px;">🐛</span>`;
+  }
+}
+
+function typeText(el, fullText) {
+  if (typingTimer) clearInterval(typingTimer);
+  el.textContent = "";
+  let i = 0;
+  typingTimer = setInterval(() => {
+    i += 2;
+    el.textContent = fullText.slice(0, i);
+    if (i % 6 === 0) SFX.blip();
+    if (i >= fullText.length) {
+      el.textContent = fullText;
+      clearInterval(typingTimer);
+    }
+  }, 18);
+}
+
+function openDialogueMode() {
+  document.getElementById("explorePanel").style.display = "none";
+  document.getElementById("dialoguePanel").classList.add("active");
+  updatePortrait();
+  dlgIdx = 0;
+  renderDialogueStep();
+}
+
+function renderDialogueStep() {
+  const step = DIALOGUE_STEPS[dlgIdx];
+  const dlgTextEl = document.getElementById("dlgText");
+  const inputArea = document.getElementById("inputArea");
+  const navRow = document.getElementById("dlgNavRow");
+  const warnMsg = document.getElementById("warnMsg");
+  const progEl = document.getElementById("stepProgress");
+
+  warnMsg.textContent = "";
+  progEl.textContent = step.tag || "";
+  typeText(dlgTextEl, step.text);
+  inputArea.innerHTML = "";
+  navRow.innerHTML = "";
+
+  if (step.type === "intro") {
+    const nextBtn = document.createElement("button");
+    nextBtn.className = "nav-btn primary";
+    nextBtn.textContent = dlgIdx === 0 ? "무슨 소설?" : "알겠어, 물어봐 ▶";
+    nextBtn.onclick = () => { SFX.select(); dlgIdx++; renderDialogueStep(); };
+    navRow.appendChild(nextBtn);
+  }
+  else if (step.type === "profile_card") {
+    inputArea.innerHTML = `
+      <div class="card-grid">
+        <div class="field-wrap">
+          <span class="field-label">이름 / 닉네임 *</span>
+          <input class="retro-input" id="f_q1" placeholder="예: 이선민" value="${escAttr(ANSWERS.p0_q1)}">
+        </div>
+        <div class="field-wrap">
+          <span class="field-label">현재 나이</span>
+          <input class="retro-input" id="f_q2" type="number" min="10" max="100" value="${ANSWERS.p0_q2}">
+        </div>
+        <div class="field-wrap">
+          <span class="field-label">성별</span>
+          <select class="retro-select" id="f_q3">
+            <option value="">선택</option>
+            ${["남성", "여성", "기타", "답하고 싶지 않음"].map(v => `<option value="${v}" ${ANSWERS.p0_q3 === v ? "selected" : ""}>${v}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field-wrap">
+          <span class="field-label">현재 하고 있는 일</span>
+          <select class="retro-select" id="f_q4">
+            <option value="">선택</option>
+            ${["대학생", "직장인", "취업 준비 중", "프리랜서", "자영업", "기타"].map(v => `<option value="${v}" ${ANSWERS.p0_q4_type === v ? "selected" : ""}>${v}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field-wrap card-full" id="f_q4_custom_wrap" style="display:${ANSWERS.p0_q4_type === "기타" ? "flex" : "none"};">
+          <span class="field-label">현재 하는 일 직접 입력 *</span>
+          <input class="retro-input" id="f_q4_custom" placeholder="현재 하고 있는 일을 적어주세요" value="${escAttr(ANSWERS.p0_q4_custom)}">
+        </div>
+        <div class="field-wrap">
+          <span class="field-label">구체적인 일상/역할</span>
+          <input class="retro-input" id="f_q4_detail" placeholder="예: 학업과 연구 병행" value="${escAttr(ANSWERS.p0_q4_detail)}">
+        </div>
+        <div class="field-wrap">
+          <span class="field-label">전공 또는 오래 공부한 분야</span>
+          <input class="retro-input" id="f_q5" placeholder="예: 화공생명공학" value="${escAttr(ANSWERS.p0_q5)}">
+        </div>
+        <div class="field-wrap card-full">
+          <span class="field-label">현재 살고 있는 곳</span>
+          <input class="retro-input" id="f_q6" placeholder="예: 대한민국 서울" value="${escAttr(ANSWERS.p0_q6)}">
+        </div>
+        <div class="field-wrap card-full">
+          <span class="field-label">지금의 내 삶을 한 문장으로 표현한다면?</span>
+          <input class="retro-input" id="f_q7" placeholder="예: 다음 선택을 앞두고 잠시 숨을 고르는 시기" value="${escAttr(ANSWERS.p0_q7)}">
+        </div>
+      </div>
+    `;
+    const jobSel = document.getElementById("f_q4");
+    jobSel.onchange = () => {
+      document.getElementById("f_q4_custom_wrap").style.display = jobSel.value === "기타" ? "flex" : "none";
+      setFrameHeight();
+    };
+    addNavButtons(() => {
+      ANSWERS.p0_q1 = document.getElementById("f_q1").value.trim();
+      ANSWERS.p0_q2 = parseInt(document.getElementById("f_q2").value || "25", 10);
+      ANSWERS.p0_q3 = document.getElementById("f_q3").value;
+      ANSWERS.p0_q4_type = document.getElementById("f_q4").value;
+      ANSWERS.p0_q4_custom = document.getElementById("f_q4_custom").value.trim();
+      ANSWERS.p0_q4_detail = document.getElementById("f_q4_detail").value.trim();
+      ANSWERS.p0_q5 = document.getElementById("f_q5").value.trim();
+      ANSWERS.p0_q6 = document.getElementById("f_q6").value.trim();
+      ANSWERS.p0_q7 = document.getElementById("f_q7").value.trim();
+
+      if (!ANSWERS.p0_q1) {
+        warnMsg.textContent = "소설 속에 적힐 이름(또는 닉네임)은 꼭 알려줘.";
+        return false;
+      }
+      if (ANSWERS.p0_q4_type === "기타" && !ANSWERS.p0_q4_custom) {
+        warnMsg.textContent = "'기타'를 골랐다면 현재 하는 일을 짧게 적어줘.";
+        return false;
+      }
+      return true;
+    });
+  }
+  else if (step.type === "choice") {
+    step.options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn" + (ANSWERS[step.key] === opt ? " selected" : "");
+      btn.textContent = opt;
+      btn.onclick = () => {
+        SFX.select();
+        ANSWERS[step.key] = opt;
+        dlgIdx++;
+        renderDialogueStep();
+      };
+      inputArea.appendChild(btn);
+    });
+    addBackOnlyButton();
+  }
+  else if (step.type === "choice_reason") {
+    step.options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn" + (ANSWERS[step.key] === opt ? " selected" : "");
+      btn.textContent = opt;
+      btn.onclick = () => {
+        SFX.select();
+        ANSWERS[step.key] = opt;
+        inputArea.querySelectorAll(".choice-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+      };
+      inputArea.appendChild(btn);
+    });
+    const lbl = document.createElement("div");
+    lbl.className = "sub-label";
+    lbl.textContent = step.reasonLabel;
+    const inp = document.createElement("input");
+    inp.className = "retro-input";
+    inp.placeholder = "짧게 적어두거나 비워두고 넘어가도 돼";
+    inp.value = ANSWERS[step.reasonKey] || "";
+    inputArea.appendChild(lbl);
+    inputArea.appendChild(inp);
+
+    addNavButtons(() => {
+      ANSWERS[step.reasonKey] = inp.value.trim();
+      if (!ANSWERS[step.key]) {
+        warnMsg.textContent = "위 선택지 중 하나를 골라줘.";
+        return false;
+      }
+      return true;
+    });
+  }
+  else if (step.type === "multi3") {
+    const grid = document.createElement("div");
+    grid.className = "chip-grid";
+    const renderChips = () => {
+      grid.innerHTML = "";
+      step.options.forEach((opt) => {
+        const rank = ANSWERS[step.key].indexOf(opt);
+        const btn = document.createElement("button");
+        btn.className = "chip-btn" + (rank >= 0 ? " selected" : "");
+        btn.textContent = rank >= 0 ? `${rank + 1}순위 · ${opt}` : opt;
+        btn.onclick = () => {
+          SFX.select();
+          const list = ANSWERS[step.key];
+          if (rank >= 0) {
+            list.splice(rank, 1);
+          } else if (list.length < 3) {
+            list.push(opt);
+          }
+          renderChips();
+        };
+        grid.appendChild(btn);
+      });
+    };
+    renderChips();
+    inputArea.appendChild(grid);
+
+    addNavButtons(() => {
+      if (ANSWERS[step.key].length === 0) {
+        warnMsg.textContent = "최소 1개 이상 골라줘 (최대 3개).";
+        return false;
+      }
+      return true;
+    });
+  }
+  else if (step.type === "text" || step.type === "textarea") {
+    const el = document.createElement(step.type === "textarea" ? "textarea" : "input");
+    el.className = step.type === "textarea" ? "retro-textarea" : "retro-input";
+    el.placeholder = step.placeholder || "";
+    el.value = ANSWERS[step.key] || "";
+    inputArea.appendChild(el);
+
+    addNavButtons(() => {
+      ANSWERS[step.key] = el.value.trim();
+      if (ANSWERS[step.key].length < 2) {
+        warnMsg.textContent = "이야기를 엮을 수 있게 조금만 더 구체적으로 적어줘.";
+        return false;
+      }
+      return true;
+    }, true);
+  }
+  else if (step.type === "outro") {
+    const btn = document.createElement("button");
+    btn.className = "nav-btn primary";
+    btn.textContent = "책상으로 다가가기 ▶";
+    btn.onclick = () => {
+      SFX.chime();
+      triggerFade(() => {
+        GAME.scene = "BOOK_DESK";
+        document.getElementById("locationLabel").textContent = "LOYOLA ARCHIVE";
+        renderBookDeskReady();
+      });
+    };
+    navRow.appendChild(btn);
+  }
+
+  setFrameHeight();
+}
+
+function addBackOnlyButton() {
+  const navRow = document.getElementById("dlgNavRow");
+  if (dlgIdx > 2) {
+    const back = document.createElement("button");
+    back.className = "nav-btn";
+    back.textContent = "← 이전";
+    back.onclick = () => { SFX.select(); dlgIdx--; renderDialogueStep(); };
+    navRow.appendChild(back);
+  }
+}
+
+function addNavButtons(onNextValidate, allowSkip = false) {
+  const navRow = document.getElementById("dlgNavRow");
+  if (dlgIdx > 2) {
+    const back = document.createElement("button");
+    back.className = "nav-btn";
+    back.textContent = "← 이전";
+    back.onclick = () => { SFX.select(); dlgIdx--; renderDialogueStep(); };
+    navRow.appendChild(back);
+  }
+  if (allowSkip) {
+    const skip = document.createElement("button");
+    skip.className = "nav-btn";
+    skip.textContent = "건너뛰기";
+    skip.onclick = () => { SFX.select(); dlgIdx++; renderDialogueStep(); };
+    navRow.appendChild(skip);
+  }
+  const next = document.createElement("button");
+  next.className = "nav-btn primary";
+  next.textContent = "다음 ▶";
+  next.onclick = () => {
+    if (onNextValidate()) {
+      SFX.select();
+      dlgIdx++;
+      renderDialogueStep();
+    }
+  };
+  navRow.appendChild(next);
+}
+
+function renderBookDeskReady() {
+  const dlgTextEl = document.getElementById("dlgText");
+  const inputArea = document.getElementById("inputArea");
+  const navRow = document.getElementById("dlgNavRow");
+  document.getElementById("stepProgress").textContent = "";
+  document.getElementById("warnMsg").textContent = "";
+  typeText(dlgTextEl, "네 앞으로 와 있던 책이 여기 펼쳐져 있어. 첫 장을 넘겨볼래?");
+  inputArea.innerHTML = "";
+  navRow.innerHTML = "";
+
+  const openBtn = document.createElement("button");
+  openBtn.className = "nav-btn primary";
+  openBtn.textContent = "펼쳐진 책 읽기 ▶";
+  openBtn.onclick = () => {
+    if (GAME.scene === "SUBMITTED") return;
+    GAME.scene = "SUBMITTED";
+    SFX.door();
+    openBtn.disabled = true;
+    openBtn.textContent = "책장을 펼치는 중...";
+    const payload = Object.assign({ ts: Date.now() }, ANSWERS);
+    sendToStreamlit("streamlit:setComponentValue", { value: payload, dataType: "json" });
+  };
+  navRow.appendChild(openBtn);
+  setFrameHeight();
+}
+
+function escAttr(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+</script>
+</body>
+</html>
