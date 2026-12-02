@@ -19,19 +19,28 @@ from google.genai import types
 
 
 # ─────────────────────────────────────────────────────────
-# 0. 에셋 탐색, 이미지 자동 전처리 & HTML 안전 렌더링
+# 0. 에셋 탐색 (.png.png 이중 확장자 자동 보정) & 이미지 전처리
 # ─────────────────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 GAME_DIR = os.path.join(BASE_DIR, "game")
 
 
-def find_asset(filename: str):
-    for path in (
-        os.path.join(BASE_DIR, "assets", filename),
-        os.path.join(BASE_DIR, filename),
-    ):
-        if os.path.exists(path):
-            return path
+def find_asset(base_name: str):
+    stem, _ = os.path.splitext(base_name)
+    candidates = [
+        base_name,
+        f"{base_name}.png",
+        f"{stem}.png",
+        f"{stem}.png.png",
+        f"{stem}.jpg",
+        f"{stem}.jpeg",
+        f"{stem}.webp",
+    ]
+    for folder in (os.path.join(BASE_DIR, "assets"), BASE_DIR):
+        for fname in candidates:
+            path = os.path.join(folder, fname)
+            if os.path.exists(path):
+                return path
     return None
 
 
@@ -41,7 +50,7 @@ def render_html(raw_html: str):
 
 
 @st.cache_data(show_spinner=False)
-def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: int = 640):
+def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: int = 960):
     path = find_asset(filename)
     if not path:
         return ""
@@ -49,9 +58,8 @@ def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: 
         with Image.open(path) as im:
             im = im.convert("RGBA")
             if max(im.size) > max_size:
-                im.thumbnail((max_size, max_size), Image.NEAREST)
+                im.thumbnail((max_size, max_size), Image.LANCZOS)
 
-            # 책벌레 이미지 외곽 흰 배경만 자동 Flood-Fill 투명화 (안경 내부 보존)
             if remove_white_bg:
                 w, h = im.size
                 px = im.load()
@@ -70,7 +78,10 @@ def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: 
                         continue
                     visited.add((cx, cy))
                     r, g, b, a = px[cx, cy]
-                    if r > 225 and g > 225 and b > 225:
+                    # 우측 하단 미세 워터마크 포함 밝은 외곽 배경 제거
+                    in_br_corner = (cx > w * 0.82 and cy > h * 0.82)
+                    thresh = 175 if in_br_corner else 215
+                    if r > thresh and g > thresh and b > thresh:
                         px[cx, cy] = (r, g, b, 0)
                         q.append((cx + 1, cy))
                         q.append((cx - 1, cy))
@@ -110,7 +121,7 @@ client = get_genai_client()
 
 
 # ─────────────────────────────────────────────────────────
-# 1. 20문항 개편 기준 프롬프트 3종
+# 1. 20문항 기준 프롬프트 3종 (기존과 동일)
 # ─────────────────────────────────────────────────────────
 BLUEPRINT_SYSTEM_PROMPT = """
 당신은 한국 현대문학의 최전선에서 활동하는 단편 소설 기획자입니다.
@@ -196,7 +207,7 @@ render_html("""
 
 <style>
 header[data-testid="stHeader"] { background: transparent !important; }
-.block-container { padding-top: 1.5rem !important; max-width: 720px !important; }
+.block-container { padding-top: 1.2rem !important; max-width: 740px !important; }
 
 @keyframes fadeInUp {
     from { opacity: 0; transform: translateY(14px); }
@@ -220,7 +231,6 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     color: #e6dfd5 !important;
 }
 
-/* 단행본 크로키 표지 */
 .book-cover-outer, .book-cover-outer div, .book-cover-outer span {
     font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
 }
@@ -302,7 +312,6 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     letter-spacing: 0.16em;
 }
 
-/* 펼쳐진 책 페이지 & 남겨진 질문 */
 .book-spread, .book-spread div, .book-spread span, .book-spread p {
     font-family: 'Noto Serif KR', 'Gowun Batang', 'Batang', serif !important;
     color: #211c16 !important;
@@ -387,9 +396,8 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     word-break: keep-all;
 }
 
-/* 로딩 중 책상 일러스트 */
 .desk-loading-frame {
-    max-width: 480px;
+    max-width: 520px;
     margin: 10px auto 20px auto;
     border: 2px solid rgba(198, 163, 106, 0.35);
     border-radius: 6px;
@@ -748,14 +756,15 @@ def reset_to_game():
 
 
 # ─────────────────────────────────────────────────────────
-# 5. 메인 라우팅: [모드 1] 픽셀 RPG 게임 <-> [모드 2] 단행본 열람실
+# 5. 메인 라우팅: [모드 1] 소울실버풍 픽셀 게임 <-> [모드 2] 단행본 열람실
 # ─────────────────────────────────────────────────────────
-desk_book_uri = load_asset_data_uri("desk_book.png", max_size=640)
+desk_book_uri = load_asset_data_uri("desk_book.png", max_size=960)
 
 if not st.session_state.reading_mode:
-    logo_uri = load_asset_data_uri("logo.png", max_size=480)
-    bookworm_uri = load_asset_data_uri("bookworm.png", remove_white_bg=True, max_size=256)
-    library_bg_uri = load_asset_data_uri("library_bg.png", max_size=640)
+    logo_uri = load_asset_data_uri("logo.png", max_size=520)
+    bookworm_uri = load_asset_data_uri("bookworm.png", remove_white_bg=True, max_size=384)
+    # 새 로욜라 도서관(학생 열람실) 이미지를 최우선 로드 (없으면 내장 열람실 씬 자동 사용)
+    library_bg_uri = load_asset_data_uri("loyola_library.png", max_size=960)
 
     game_result = unlived_game_component(
         logo_uri=logo_uri,
@@ -785,7 +794,6 @@ else:
             reset_to_game()
             st.rerun()
 
-    # 소설 최초 생성 (설계도 + 크로키 표지 병렬 -> 1장 즉시 집필 -> 2장 프리페칭)
     if st.session_state.generate_trigger:
         st.session_state.generate_trigger = False
         st.session_state.blueprint = None
@@ -862,7 +870,6 @@ else:
                 st.rerun()
             st.stop()
 
-    # 단행본 열람실 렌더링
     bp = st.session_state.blueprint
     if bp:
         render_html(
