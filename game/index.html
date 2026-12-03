@@ -1887,19 +1887,11 @@ const DEMO_PRESET = {
   p5_q23: "비가 오는 날이면 일부러 우산을 살짝 기울여 빗소리를 들으며 천천히 걷는 버릇"
 };
 
-function saveDraft() {
-  try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ answers: ANSWERS, dlgIdx, ts: Date.now() })); } catch (e) {}
-}
+function saveDraft() {}
 
 function loadDraft() {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.answers || Date.now() - (parsed.ts || 0) > 12 * 3600 * 1000) return false;
-    Object.assign(ANSWERS, parsed.answers);
-    return true;
-  } catch (e) { return false; }
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  return false;
 }
 
 const DIALOGUE_STEPS = [
