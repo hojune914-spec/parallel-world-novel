@@ -51,12 +51,20 @@ def render_html(raw_html: str):
 
 
 @st.cache_data(show_spinner=False)
-def _encode_asset_cached(path: str, mtime: float, remove_white_bg: bool, max_size: int):
+def _encode_asset_cached(path: str, mtime: float, remove_white_bg: bool, max_size: int, clean_corner: bool = False):
     try:
         with Image.open(path) as im:
             im = im.convert("RGBA")
             if max(im.size) > max_size:
                 im.thumbnail((max_size, max_size), Image.LANCZOS)
+
+            if clean_corner:
+                w, h = im.size
+                x1, y1 = int(w * 0.88), int(h * 0.85)
+                x2, y2 = int(w * 0.98), int(h * 0.98)
+                pw = x2 - x1
+                patch = im.crop((max(0, x1 - pw), y1, x1, y2))
+                im.paste(patch, (x1, y1))
 
             if remove_white_bg:
                 w, h = im.size
@@ -93,7 +101,7 @@ def _encode_asset_cached(path: str, mtime: float, remove_white_bg: bool, max_siz
         return ""
 
 
-def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: int = 960):
+def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: int = 960, clean_corner: bool = False):
     path = find_asset(filename)
     if not path:
         return ""
@@ -101,7 +109,7 @@ def load_asset_data_uri(filename: str, remove_white_bg: bool = False, max_size: 
         mtime = os.path.getmtime(path)
     except OSError:
         mtime = 0.0
-    return _encode_asset_cached(path, mtime, remove_white_bg, max_size)
+    return _encode_asset_cached(path, mtime, remove_white_bg, max_size, clean_corner)
 
 
 FAVICON_PATH = find_asset("favicon.png")
@@ -1056,10 +1064,10 @@ def reset_to_game():
 # ─────────────────────────────────────────────────────────
 # 5. 메인 라우팅: [GAME] <-> [READER] <-> [EPILOGUE_GAME]
 # ─────────────────────────────────────────────────────────
-desk_book_uri = load_asset_data_uri("desk_book.png", max_size=960)
+desk_book_uri = load_asset_data_uri("desk_book.png", max_size=960, clean_corner=True)
 logo_uri = load_asset_data_uri("logo.png", max_size=520)
 bookworm_uri = load_asset_data_uri("bookworm.png", remove_white_bg=True, max_size=384)
-library_bg_uri = load_asset_data_uri("loyola_library.png", max_size=960)
+library_bg_uri = load_asset_data_uri("loyola_library.png", max_size=960, clean_corner=True)
 
 if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
     is_epilogue = (st.session_state.view_mode == "EPILOGUE_GAME")
