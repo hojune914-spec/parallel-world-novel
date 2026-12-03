@@ -200,15 +200,24 @@ FINAL_QUESTION_PROMPT = """
 1. AI 어시스턴트처럼 친절하게 조언하거나 위로·응원하지 마세요. ("잘 해낼 거예요", "응원합니다", "행복하세요" 등 절대 금지)
 2. 반드시 방금 읽은 소설 속 Future B의 어조(건조하고 담백한 문학체 반말 또는 소설 속 말투), 직업 환경, 오브제의 상태, 그리고 등가교환으로 감수한 그늘을 그대로 유지해 대답하세요.
 3. 추상어(운명, 기적, 평행우주, 행복, 후회)를 피하고, 방금 소설에 나왔던 사물이나 감각 디테일을 하나 슬쩍 끌어들여 진정성을 높이세요.
-4. 분량은 공백 포함 240~380자(4~6문장)로 짧고 묵직하게 작성하세요.
-5. 맨 마지막 문장은 대사가 아니라, 두 세계의 경계가 닫히며 남는 짧은 지문(구체적인 물리적 동작과 정적 묘사)으로 끝내세요. 마크다운 기호는 쓰지 마세요.
+4. answer는 공백 포함 240~380자(4~6문장)로 작성하고, 맨 마지막 문장은 대사가 아니라 두 세계의 경계가 닫히며 남는 짧은 지문(구체적인 물리적 동작과 정적 묘사)으로 끝내세요. 마크다운 기호는 쓰지 마세요.
+5. receipt_quote는 도서관 반납 영수증에 인쇄할 핵심 발췌문입니다. 위 answer의 대사 중 가장 인상적이고 여운이 남는 완결된 1~2문장(공백 포함 40~85자)을 그대로 골라 담으세요. 절대 중간에 잘리거나 말줄임표(...)로 끝나지 않게 완전한 문장으로 끝맺어야 합니다.
+
+반드시 아래 JSON 형식만 출력하세요:
+{
+  "answer": "전체 답변 (마지막 짧은 지문 포함)",
+  "receipt_quote": "영수증에 인쇄될 완결된 핵심 1~2문장 (40~85자)"
+}
 """
 
 
 # ─────────────────────────────────────────────────────────
-# 2. 레트로 닌텐도 DS 통일 CSS (열람실 · 표지 · 에필로그 전체)
+# 2. 레트로 닌텐도 DS 통일 CSS + 명조 서체 전환 지원
 # ─────────────────────────────────────────────────────────
 render_html("""
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap" rel="stylesheet">
 <style>
 @font-face {
     font-family: 'DungGeunMo';
@@ -251,30 +260,30 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     border: 2px solid rgba(198, 163, 106, 0.45);
     box-shadow: inset 0 0 0 2px #261f17;
     border-radius: 6px;
-    padding: 10px 14px;
-    margin-bottom: 16px;
+    padding: 9px 14px;
+    margin-bottom: 12px;
 }
 .retro-brand-title {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     letter-spacing: 4px;
     color: #f4ece0 !important;
 }
 .retro-brand-sub {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     letter-spacing: 2px;
     color: #a89882 !important;
 }
 
 .retro-cover-bezel {
     max-width: 390px;
-    margin: 8px auto 24px auto;
+    margin: 8px auto 22px auto;
     background: #161310;
     border: 3px solid #c8a46e;
     box-shadow:
         inset 0 0 0 3px #2b2218,
         0 18px 42px rgba(0, 0, 0, 0.9);
     padding: 14px;
-    animation: retroFadeIn 0.6s ease-out;
+    animation: retroFadeIn 0.55s ease-out;
 }
 .retro-cover-inner {
     background: #110e0c;
@@ -350,8 +359,8 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
         inset 0 0 0 5px #5c4830,
         0 20px 48px rgba(0, 0, 0, 0.9);
     padding: 26px 30px 28px 30px;
-    margin: 6px 0 20px 0;
-    animation: retroFadeIn 0.4s ease-out;
+    margin: 4px 0 18px 0;
+    animation: retroFadeIn 0.38s ease-out;
 }
 .retro-reader-header {
     display: flex;
@@ -387,6 +396,12 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     color: #efe7d9 !important;
     word-break: keep-all;
     text-align: left;
+}
+.serif-mode {
+    font-family: 'Noto Serif KR', serif !important;
+    font-size: 1.02rem !important;
+    line-height: 2.15 !important;
+    letter-spacing: -0.15px !important;
 }
 .retro-end-cursor {
     margin-top: 24px;
@@ -491,11 +506,13 @@ STATE_DEFAULTS = {
     "chapter_futures": {},
     "cover_b64": None,
     "cover_meta": None,
-    "current_page": 1,
+    "current_page": 0,            # 0: 표지 | 1~4: 본문 | 5: 남겨진 질문
+    "reader_font": "pixel",       # pixel | serif
     "epilogue_question": None,
     "epilogue_answer": None,
+    "epilogue_quote": None,
     "return_timestamp": "",
-    "scroll_to_book": False,
+    "play_page_sfx": False,
     "game_instance_id": 0,
 }
 for k, v in STATE_DEFAULTS.items():
@@ -635,15 +652,27 @@ def render_retro_cover_html(img_b64, meta, blueprint=None):
     """
 
 
-def render_receipt_card_component(novel_title: str, author: str, question: str, answer: str, return_ts: str):
-    """로욜라 도서관 반납 영수증 (브라우저 Canvas로 DungGeunMo 한글 렌더링 + PNG 저장)"""
-    clean_ans = re.sub(r"\s+", " ", (answer or "").strip())
-    excerpt = clean_ans[:110] + ("…" if len(clean_ans) > 110 else "")
+def extract_complete_quote(answer: str) -> str:
+    """JSON 파싱 실패 시에도 말줄임표 없이 완결된 1~2문장만 안전 추출"""
+    clean = re.sub(r"\s+", " ", (answer or "").strip())
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean) if s.strip()]
+    if not sents:
+        return clean
+    chosen = sents[0]
+    if len(chosen) < 42 and len(sents) > 1:
+        cand = chosen + " " + sents[1]
+        if len(cand) <= 95:
+            chosen = cand
+    return chosen
+
+
+def render_receipt_card_component(novel_title: str, author: str, question: str, quote: str, return_ts: str):
+    """로욜라 도서관 반납 영수증 (완결 문장 발췌 + <img> 변환으로 모바일 길게 눌러 저장 & PNG 다운로드 동시 지원)"""
     payload_json = json.dumps({
         "title": novel_title or "나의 가능세계",
         "author": author or "기록자",
-        "question": question or "",
-        "excerpt": excerpt,
+        "question": (question or "").strip(),
+        "quote": (quote or "").strip(),
         "ts": return_ts or "",
     }, ensure_ascii=False)
 
@@ -661,20 +690,22 @@ def render_receipt_card_component(novel_title: str, author: str, question: str, 
       }}
       body {{
         margin: 0;
-        padding: 6px 0;
+        padding: 6px 0 12px 0;
         background: transparent;
         display: flex;
         flex-direction: column;
         align-items: center;
         font-family: 'DungGeunMo', monospace;
       }}
-      canvas {{
-        width: 340px;
+      canvas {{ display: none; }}
+      #receiptImg {{
+        width: 344px;
         max-width: 96%;
         height: auto;
         image-rendering: pixelated;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.78);
         border: 2px solid #4a3b29;
+        display: block;
       }}
       .dl-btn {{
         margin-top: 12px;
@@ -689,37 +720,62 @@ def render_receipt_card_component(novel_title: str, author: str, question: str, 
         box-shadow: 0 4px 0 #3b2a12;
       }}
       .dl-btn:hover {{ background: linear-gradient(180deg, #b89154 0%, #805d29 100%); }}
+      .save-hint {{
+        margin-top: 8px;
+        font-size: 11.5px;
+        color: #9e8f7b;
+        text-align: center;
+      }}
     </style>
     </head>
     <body>
-      <canvas id="receiptCanvas" width="420" height="580"></canvas>
+      <canvas id="receiptCanvas" width="440" height="600"></canvas>
+      <img id="receiptImg" alt="로욜라 도서관 반납 영수증" />
       <button class="dl-btn" id="dlBtn">🧾 반납 영수증 이미지 저장 (.png)</button>
+      <div class="save-hint">📱 모바일은 위 영수증을 길게 눌러 사진첩에 저장할 수 있습니다</div>
       <script>
         const DATA = {payload_json};
         const c = document.getElementById("receiptCanvas");
         const ctx = c.getContext("2d");
+        const imgEl = document.getElementById("receiptImg");
+        let latestDataUrl = "";
 
-        function wrapText(text, maxWidth, font) {{
+        function wrapKorean(text, maxWidth, font) {{
           ctx.font = font;
+          const words = text.split(/(\\s+)/);
           const lines = [];
           let line = "";
-          for (const ch of text) {{
-            if (ctx.measureText(line + ch).width > maxWidth && line.length > 0) {{
-              lines.push(line);
-              line = ch;
+          for (const part of words) {{
+            if (ctx.measureText(line + part).width <= maxWidth) {{
+              line += part;
             }} else {{
-              line += ch;
+              if (line.trim()) lines.push(line.trim());
+              if (ctx.measureText(part).width > maxWidth) {{
+                let chunk = "";
+                for (const ch of part) {{
+                  if (ctx.measureText(chunk + ch).width > maxWidth && chunk.length > 0) {{
+                    lines.push(chunk);
+                    chunk = ch;
+                  }} else {{
+                    chunk += ch;
+                  }}
+                }}
+                line = chunk;
+              }} else {{
+                line = part.trimStart();
+              }}
             }}
           }}
-          if (line) lines.push(line);
+          if (line.trim()) lines.push(line.trim());
           return lines;
         }}
 
         function drawReceipt() {{
           const W = c.width;
-          const qLines = wrapText("Q. " + DATA.question, W - 76, "14px DungGeunMo, monospace").slice(0, 3);
-          const aLines = wrapText("“" + DATA.excerpt + "”", W - 76, "14px DungGeunMo, monospace").slice(0, 6);
-          const H = 370 + qLines.length * 22 + aLines.length * 22;
+          const maxW = W - 80;
+          const qLines = wrapKorean("Q. " + DATA.question, maxW, "14px DungGeunMo, monospace");
+          const aLines = wrapKorean("“" + DATA.quote + "”", maxW, "15px DungGeunMo, monospace");
+          const H = 376 + qLines.length * 22 + aLines.length * 24;
           c.height = H;
 
           ctx.fillStyle = "#0e0c0a";
@@ -756,16 +812,16 @@ def render_receipt_card_component(novel_title: str, author: str, question: str, 
 
           const drawDash = (yy) => {{
             ctx.fillStyle = "#8a7861";
-            for (let x = 34; x < W - 34; x += 8) ctx.fillRect(x, yy, 4, 2);
+            for (let x = 36; x < W - 36; x += 8) ctx.fillRect(x, yy, 4, 2);
           }};
           drawDash(98);
 
           ctx.textAlign = "left";
           ctx.font = "13px DungGeunMo, monospace";
           ctx.fillStyle = "#4d4032";
-          ctx.fillText("STATUS   : 정상 반납 완료", 38, 126);
-          ctx.fillText("DATE     : " + DATA.ts, 38, 148);
-          ctx.fillText("BORROWER : " + DATA.author, 38, 170);
+          ctx.fillText("STATUS   : 정상 반납 완료", 40, 126);
+          ctx.fillText("DATE     : " + DATA.ts, 40, 148);
+          ctx.fillText("BORROWER : " + DATA.author, 40, 170);
 
           drawDash(188);
 
@@ -781,48 +837,55 @@ def render_receipt_card_component(novel_title: str, author: str, question: str, 
           ctx.fillStyle = "#6b5a46";
           ctx.font = "14px DungGeunMo, monospace";
           for (const ql of qLines) {{
-            ctx.fillText(ql, 38, curY);
+            ctx.fillText(ql, 40, curY);
             curY += 22;
           }}
-          curY += 8;
-          ctx.fillStyle = "#1f1912";
+          curY += 10;
+          ctx.fillStyle = "#1b150f";
+          ctx.font = "15px DungGeunMo, monospace";
           for (const al of aLines) {{
-            ctx.fillText(al, 38, curY);
-            curY += 22;
+            ctx.fillText(al, 40, curY);
+            curY += 24;
           }}
 
           const barY = H - 78;
           drawDash(barY - 14);
           ctx.fillStyle = "#221b14";
-          let bx = 66;
+          let bx = 72;
           const seedStr = DATA.title + DATA.author + DATA.ts;
-          for (let i = 0; i < 42; i++) {{
+          for (let i = 0; i < 44; i++) {{
             const code = seedStr.charCodeAt(i % seedStr.length) || 65;
             const bw = (code % 3 === 0) ? 4 : 2;
             ctx.fillRect(bx, barY, bw, 28);
             bx += bw + ((code % 2 === 0) ? 4 : 3);
-            if (bx > W - 70) break;
+            if (bx > W - 74) break;
           }}
           ctx.textAlign = "center";
           ctx.font = "11px DungGeunMo, monospace";
           ctx.fillStyle = "#6e5d49";
           ctx.fillText("SOGANG · LOYOLA ARCHIVE · NO. 0014", W / 2, H - 30);
+
+          latestDataUrl = c.toDataURL("image/png");
+          imgEl.src = latestDataUrl;
         }}
 
         document.fonts.load('16px DungGeunMo').then(drawReceipt).catch(drawReceipt);
-        setTimeout(drawReceipt, 350);
+        setTimeout(drawReceipt, 380);
 
         document.getElementById("dlBtn").addEventListener("click", () => {{
+          if (!latestDataUrl) drawReceipt();
           const a = document.createElement("a");
           a.download = "unlived_receipt_" + DATA.title.replace(/\\s+/g, "_") + ".png";
-          a.href = c.toDataURL("image/png");
+          a.href = latestDataUrl;
+          document.body.appendChild(a);
           a.click();
+          document.body.removeChild(a);
         }});
       </script>
     </body>
     </html>
     """
-    components.html(receipt_html, height=560)
+    components.html(receipt_html, height=620)
 
 
 def generate_blueprint_task(user_data_str: str) -> dict:
@@ -915,7 +978,7 @@ def ensure_chapter_loaded(ch_num: int) -> str:
         return text
 
 
-def generate_epilogue_answer(user_question: str) -> str:
+def generate_epilogue_answer(user_question: str):
     full_novel = "\n\n".join(
         f"[{i}장]\n{st.session_state.chapters.get(i, '')}" for i in range(1, 5)
     )
@@ -929,10 +992,20 @@ def generate_epilogue_answer(user_question: str) -> str:
         contents=contents,
         config=types.GenerateContentConfig(
             system_instruction=FINAL_QUESTION_PROMPT,
+            response_mime_type="application/json",
             thinking_config=types.ThinkingConfig(thinking_level="low"),
         ),
     )
-    return res.text.strip()
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", res.text.strip(), flags=re.IGNORECASE | re.DOTALL)
+    try:
+        parsed = json.loads(raw)
+        answer = (parsed.get("answer") or "").strip()
+        quote = (parsed.get("receipt_quote") or "").strip()
+        if not quote or quote.endswith("...") or quote.endswith("…"):
+            quote = extract_complete_quote(answer)
+        return answer, quote
+    except Exception:
+        return raw, extract_complete_quote(raw)
 
 
 def build_download_text() -> str:
@@ -972,9 +1045,10 @@ def reset_to_game():
     st.session_state.chapter_futures = {}
     st.session_state.cover_b64 = None
     st.session_state.cover_meta = None
-    st.session_state.current_page = 1
+    st.session_state.current_page = 0
     st.session_state.epilogue_question = None
     st.session_state.epilogue_answer = None
+    st.session_state.epilogue_quote = None
     st.session_state.return_timestamp = ""
     st.session_state.game_instance_id += 1
 
@@ -1010,6 +1084,7 @@ if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
 
             if action == "return_reader":
                 st.session_state.view_mode = "READER"
+                st.session_state.current_page = 5
                 st.rerun()
             elif action == "restart_game":
                 reset_to_game()
@@ -1021,13 +1096,23 @@ if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
                 st.rerun()
 
 else:
-    render_html(
-        "<div class='retro-top-bar'>"
-        "<div><div class='retro-brand-title'>unlived</div>"
-        "<div class='retro-brand-sub'>LOYOLA ARCHIVE · READING MODE</div></div>"
-        "<div class='retro-brand-sub'>◆ 16-BIT CHRONICLE</div>"
-        "</div>"
-    )
+    # 상단 바 + 서체 전환 버튼
+    top_l, top_r = st.columns([3.2, 1.3])
+    with top_l:
+        render_html(
+            "<div class='retro-top-bar' style='margin-bottom:0;'>"
+            "<div><div class='retro-brand-title'>unlived</div>"
+            "<div class='retro-brand-sub'>LOYOLA ARCHIVE · READING MODE</div></div>"
+            "</div>"
+        )
+    with top_r:
+        st.markdown("<div style='height:4px;'></div>", unsafe_allow_html=True)
+        font_btn_label = "서체: 픽셀 → 명조" if st.session_state.reader_font == "pixel" else "서체: 명조 → 픽셀"
+        if st.button(font_btn_label, use_container_width=True):
+            st.session_state.reader_font = "serif" if st.session_state.reader_font == "pixel" else "pixel"
+            st.rerun()
+
+    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
 
     if st.session_state.generate_trigger:
         st.session_state.generate_trigger = False
@@ -1037,7 +1122,8 @@ else:
         st.session_state.cover_b64 = None
         st.session_state.epilogue_question = None
         st.session_state.epilogue_answer = None
-        st.session_state.current_page = 1
+        st.session_state.epilogue_quote = None
+        st.session_state.current_page = 0
 
         p = st.session_state.survey_payload or {}
         final_job = (
@@ -1094,7 +1180,7 @@ else:
 
             schedule_next_chapter_prefetch(1)
             stage_prog.progress(100)
-            status_box.update(label="첫 장이 펼쳐졌습니다.", state="complete", expanded=False)
+            status_box.update(label="책이 펼쳐졌습니다.", state="complete", expanded=False)
             st.rerun()
 
         except Exception as e:
@@ -1107,17 +1193,10 @@ else:
 
     bp = st.session_state.blueprint
     if bp:
-        render_html(
-            render_retro_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
-        )
-        render_html('<div id="book-reader-anchor"></div>')
-
-        if st.session_state.scroll_to_book:
+        if st.session_state.play_page_sfx:
             components.html(
                 """
                 <script>
-                const anchor = window.parent.document.getElementById('book-reader-anchor');
-                if (anchor) { anchor.scrollIntoView({behavior: 'smooth', block: 'start'}); }
                 try {
                   const AC = window.AudioContext || window.webkitAudioContext;
                   if (AC) {
@@ -1139,12 +1218,26 @@ else:
                 """,
                 height=0,
             )
-            st.session_state.scroll_to_book = False
+            st.session_state.play_page_sfx = False
 
         page = st.session_state.current_page
         safe_book_title = html.escape(bp.get("novel_title", "나의 가능세계"))
+        font_cls = " serif-mode" if st.session_state.reader_font == "serif" else ""
 
-        if 1 <= page <= 4:
+        # ── 0페이지: 단행본 표지 ──
+        if page == 0:
+            render_html(
+                render_retro_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
+            )
+            c_pad1, c_mid, c_pad2 = st.columns([1, 2, 1])
+            with c_mid:
+                if st.button("📖 첫 장 펼치기 ▶", type="primary", use_container_width=True):
+                    st.session_state.current_page = 1
+                    st.session_state.play_page_sfx = True
+                    st.rerun()
+
+        # ── 1~4페이지: 소설 본문 (표지 없이 바로 표시) ──
+        elif 1 <= page <= 4:
             ch_text = ensure_chapter_loaded(page)
             schedule_next_chapter_prefetch(page)
 
@@ -1156,11 +1249,11 @@ else:
                 f"""
                 <div class="retro-reader-window">
                     <div class="retro-reader-header">
-                        <span>UNLIVED</span>
+                        <span>UNLIVED · {page} / 4</span>
                         <span>《{safe_book_title}》</span>
                     </div>
                     <div class="retro-chapter-title">{safe_ch_title}</div>
-                    <div class="retro-body-text">{safe_body}</div>
+                    <div class="retro-body-text{font_cls}">{safe_body}</div>
                     <div class="retro-end-cursor">▼</div>
                 </div>
                 """
@@ -1168,28 +1261,30 @@ else:
 
             nav_l, nav_c, nav_r = st.columns([1.2, 1.4, 1.2])
             with nav_l:
-                if page > 1:
-                    if st.button("◀ 이전 장", use_container_width=True):
-                        st.session_state.current_page = page - 1
-                        st.session_state.scroll_to_book = True
-                        st.rerun()
+                prev_label = "◀ 표지 보기" if page == 1 else "◀ 이전 장"
+                if st.button(prev_label, use_container_width=True):
+                    st.session_state.current_page = page - 1
+                    st.session_state.play_page_sfx = True
+                    st.rerun()
             with nav_r:
-                if st.button("다음 장 ▶", type="primary", use_container_width=True):
+                next_label = "남겨진 질문 ▶" if page == 4 else "다음 장 ▶"
+                if st.button(next_label, type="primary", use_container_width=True):
                     st.session_state.current_page = page + 1
-                    st.session_state.scroll_to_book = True
+                    st.session_state.play_page_sfx = True
                     st.rerun()
 
+        # ── 5페이지: 남겨진 질문 & 반납 영수증 ──
         else:
             if not st.session_state.epilogue_answer:
                 render_html(
                     f"""
                     <div class="retro-reader-window">
                         <div class="retro-reader-header">
-                            <span>UNLIVED</span>
+                            <span>UNLIVED · EPILOGUE</span>
                             <span>《{safe_book_title}》</span>
                         </div>
                         <div class="retro-chapter-title">남겨진 질문</div>
-                        <div class="retro-epilogue-intro">
+                        <div class="retro-epilogue-intro{font_cls}">
                             책장이 덮이기 전,<br>
                             건너편의 나에게 단 하나의 질문을 건넬 수 있습니다.<br><br>
                             아직 묻지 못한 말이 있다면 아래에 조용히 남겨두세요.
@@ -1210,7 +1305,7 @@ else:
                 with q_col1:
                     if st.button("◀ 이전 장", use_container_width=True):
                         st.session_state.current_page = 4
-                        st.session_state.scroll_to_book = True
+                        st.session_state.play_page_sfx = True
                         st.rerun()
                 with q_col2:
                     if st.button("질문 건네기 ▶", type="primary", use_container_width=True):
@@ -1220,12 +1315,13 @@ else:
                             with st.spinner("건너편의 내가 잠시 시선을 멈추고 대답을 고릅니다..."):
                                 for i in range(1, 5):
                                     ensure_chapter_loaded(i)
-                                answer = generate_epilogue_answer(user_q.strip())
+                                answer, quote = generate_epilogue_answer(user_q.strip())
                                 kst = timezone(timedelta(hours=9))
                                 st.session_state.return_timestamp = datetime.now(kst).strftime("%Y.%m.%d %H:%M")
                                 st.session_state.epilogue_question = user_q.strip()
                                 st.session_state.epilogue_answer = answer
-                                st.session_state.scroll_to_book = True
+                                st.session_state.epilogue_quote = quote
+                                st.session_state.play_page_sfx = True
                                 st.rerun()
             else:
                 safe_q = html.escape(st.session_state.epilogue_question)
@@ -1234,12 +1330,12 @@ else:
                     f"""
                     <div class="retro-reader-window">
                         <div class="retro-reader-header">
-                            <span>UNLIVED</span>
+                            <span>UNLIVED · EPILOGUE</span>
                             <span>《{safe_book_title}》</span>
                         </div>
                         <div class="retro-chapter-title">남겨진 질문</div>
-                        <div class="retro-q-box">“{safe_q}”</div>
-                        <div class="retro-a-box">{safe_a}</div>
+                        <div class="retro-q-box{font_cls}">“{safe_q}”</div>
+                        <div class="retro-a-box{font_cls}">{safe_a}</div>
                         <div class="retro-end-cursor">■</div>
                     </div>
                     """
@@ -1252,9 +1348,9 @@ else:
 
                 fin_c1, fin_c2 = st.columns(2)
                 with fin_c1:
-                    if st.button("◀ 처음부터 다시 읽기", use_container_width=True):
-                        st.session_state.current_page = 1
-                        st.session_state.scroll_to_book = True
+                    if st.button("◀ 표지부터 다시 읽기", use_container_width=True):
+                        st.session_state.current_page = 0
+                        st.session_state.play_page_sfx = True
                         st.rerun()
                 with fin_c2:
                     st.download_button(
@@ -1271,11 +1367,12 @@ else:
                     "◆ LOYOLA LIBRARY RETURN RECEIPT ◆</div>"
                 )
                 meta = st.session_state.cover_meta or {}
+                quote_str = st.session_state.epilogue_quote or extract_complete_quote(st.session_state.epilogue_answer)
                 render_receipt_card_component(
                     novel_title=bp.get("novel_title", "나의 가능세계"),
                     author=meta.get("author", "기록자"),
                     question=st.session_state.epilogue_question,
-                    answer=st.session_state.epilogue_answer,
+                    quote=quote_str,
                     return_ts=st.session_state.return_timestamp,
                 )
 
