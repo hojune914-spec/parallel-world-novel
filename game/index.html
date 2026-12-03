@@ -177,28 +177,29 @@
     top: 10px;
     left: 10px;
     right: 10px;
-    background: rgba(18, 20, 23, 0.96);
-    border: 2px solid #d9cbb0;
-    color: #f4efe6;
-    padding: 10px 13px;
+    background: #fcfaf4;
+    border: 3px solid #2b2118;
+    box-shadow: inset 0 0 0 2px #d9c8a9, 0 12px 28px rgba(0, 0, 0, 0.85);
+    color: #1c1610;
+    padding: 11px 14px;
     z-index: 12;
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.6;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7);
-    border-radius: 4px;
-    transform: translateY(-150%);
+    border-radius: 5px;
+    overflow: hidden;
+    transform: translateY(-160%);
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .sms-banner.show { transform: translateY(0); }
-  .sms-header { display: flex; justify-content: space-between; font-size: 11px; color: #d4b078; margin-bottom: 4px; }
+  .sms-header { display: flex; justify-content: space-between; font-size: 11.5px; color: #b5382e; margin-bottom: 5px; font-weight: bold; }
   .sms-close {
-    margin-top: 6px;
-    background: #3a2e1f;
-    border: 1px solid #c49f66;
-    color: #f7efe2;
+    margin-top: 7px;
+    background: #2b2118;
+    border: 1.5px solid #8c6d46;
+    color: #fffaf0;
     font-family: 'DungGeunMo', monospace;
     font-size: 12px;
-    padding: 3px 10px;
+    padding: 4px 12px;
     border-radius: 3px;
     cursor: pointer;
     float: right;
@@ -721,7 +722,10 @@ function playBeep(freq, duration, type = "square", gainVal = 0.045) {
 
 const SFX = {
   startChime: () => { playBeep(523,0.12,"triangle",0.06); setTimeout(()=>playBeep(659,0.12,"triangle",0.06),100); setTimeout(()=>playBeep(784,0.14,"triangle",0.06),200); setTimeout(()=>playBeep(1046,0.28,"triangle",0.055),310); },
-  sms: () => { playBeep(523,0.08,"triangle",0.06); setTimeout(()=>playBeep(698,0.08,"triangle",0.06),95); setTimeout(()=>playBeep(523,0.1,"triangle",0.05),205); },
+  sms: () => {
+    playBeep(784,0.07,"square",0.055); setTimeout(()=>playBeep(1046,0.09,"square",0.055),80);
+    setTimeout(()=>playBeep(784,0.07,"square",0.055),220); setTimeout(()=>playBeep(1046,0.15,"square",0.06),300);
+  },
   door: () => { playBeep(330,0.09,"triangle",0.07); setTimeout(()=>playBeep(440,0.09,"triangle",0.07),80); setTimeout(()=>playBeep(587,0.15,"triangle",0.07),160); },
   alert: () => { playBeep(880,0.07,"square",0.06); setTimeout(()=>playBeep(1174,0.16,"square",0.06),75); },
   select: () => playBeep(660,0.045,"triangle",0.05),
@@ -936,8 +940,16 @@ function showAreaToast(title, sub) {
   }
 }
 
-function showSms(htmlBody) {
-  GAME.smsShown = true; GAME.smsDismissed = false; GAME.shake = 10; SFX.sms();
+function showSms(htmlBody, withAlert = false) {
+  GAME.smsShown = true; GAME.smsDismissed = false; GAME.shake = 14;
+  GAME.smsGrace = 2.6; GAME.flashAlpha = 0.7;
+  SFX.sms();
+  if (withAlert) {
+    GAME.alertTimer = 0.95;
+    GAME.targetPoint = null;
+    GAME.keys = { up: false, down: false, left: false, right: false };
+    GAME.player.moving = false;
+  }
   document.getElementById("smsBody").innerHTML = htmlBody;
   document.getElementById("smsBanner").classList.add("show");
 }
@@ -1219,6 +1231,8 @@ function updateGame(dt) {
   GAME.time += dt;
   if (GAME.shake > 0) GAME.shake = Math.max(0, GAME.shake - dt * 45);
   if (GAME.alertTimer > 0) GAME.alertTimer = Math.max(0, GAME.alertTimer - dt);
+  if (GAME.smsGrace > 0) GAME.smsGrace = Math.max(0, GAME.smsGrace - dt);
+  if (GAME.flashAlpha > 0) GAME.flashAlpha = Math.max(0, GAME.flashAlpha - dt * 2.4);
   if (GAME.wormAppeared && GAME.wormPopAnim < 1) GAME.wormPopAnim = Math.min(1, GAME.wormPopAnim + dt * 3.4);
 
   for (const lf of LEAVES) {
@@ -1288,7 +1302,7 @@ function updateGame(dt) {
   }
 
   if (dx !== 0 || dy !== 0) {
-    if (GAME.smsShown && !GAME.smsDismissed) {
+    if (GAME.smsShown && !GAME.smsDismissed && !(GAME.smsGrace > 0)) {
       document.getElementById("smsBanner").classList.remove("show"); GAME.smsDismissed = true;
     }
     const len = Math.hypot(dx, dy); dx /= len; dy /= len;
@@ -1310,8 +1324,8 @@ function updateGame(dt) {
       GAME.walkDist += moved;
       // 스폰 후 몇 걸음 걸으면 연체 문자 수신
       if (!GAME.smsShown && GAME.walkDist >= 75) {
-        showSms("연체된 도서 1권이 있습니다.<br>오늘 안에 반납하지 않으면 기록이 소실됩니다.");
-        setObjective("문자 수신", "로욜라 도서관(미니맵 금색 점)으로 향해 연체된 책을 반납하세요. 가는 길에 캠퍼스를 둘러봐도 좋습니다.");
+        showSms("연체된 도서 1권이 있습니다.<br>오늘 안에 반납하지 않으면 기록이 소실됩니다.", true);
+        setObjective("📱 문자 수신", "로욜라 도서관(미니맵 금색 점)으로 향해 연체된 책을 반납하세요. 가는 길에 캠퍼스를 둘러봐도 좋습니다.");
       }
       updateZoneToast();
       // 로욜라 도서관 유리문 넉넉한 진입 판정
@@ -1664,6 +1678,12 @@ function drawField(isNight) {
       y: GAME.player.y,
       draw: () => {
         drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0);
+        if (GAME.alertTimer > 0) {
+          const ax = Math.round(GAME.player.x), ay = Math.round(GAME.player.y - 48);
+          ctx.fillStyle = "#fffaf0"; ctx.fillRect(ax - 11, ay - 13, 22, 21);
+          ctx.strokeStyle = "#221810"; ctx.lineWidth = 2; ctx.strokeRect(ax - 11, ay - 13, 22, 21);
+          ctx.fillStyle = "#c9382b"; ctx.fillRect(ax - 2, ay - 9, 4, 9); ctx.fillRect(ax - 2, ay + 2, 4, 3);
+        }
         if (isNight && GAME.doppel.passed && GAME.doppel.bubbleTimer > 0) {
           const px = Math.round(GAME.player.x), py = Math.round(GAME.player.y - 48);
           ctx.fillStyle = "#fffaf0"; ctx.fillRect(px - 14, py - 11, 28, 17);
@@ -1697,6 +1717,11 @@ function drawField(isNight) {
     sunGrad.addColorStop(0, "rgba(255, 214, 145, 0.14)");
     sunGrad.addColorStop(1, "rgba(38, 28, 48, 0.12)");
     ctx.fillStyle = sunGrad; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+
+  if (GAME.flashAlpha > 0) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${GAME.flashAlpha})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
 
   drawMinimap();
