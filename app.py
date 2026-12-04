@@ -294,8 +294,11 @@ header[data-testid="stHeader"] {{ background: transparent !important; }}
     font-family: 'DungGeunMo', monospace !important;
 }}
 
-.stApp, .stApp div, .stApp span, h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {{
+.stApp, .stApp div, .stApp span:not([data-testid="stIconMaterial"]), h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {{
     font-family: 'DungGeunMo', monospace !important;
+}}
+[data-testid="stIconMaterial"], .material-symbols-rounded {{
+    font-family: 'Material Symbols Rounded' !important;
 }}
 
 h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {{
