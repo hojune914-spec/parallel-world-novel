@@ -137,21 +137,21 @@ client = get_genai_client()
 
 
 # ─────────────────────────────────────────────────────────
-# 1. 20문항 기준 프롬프트 3종
+# 1. 20문항 기준 프롬프트 3종 (4,400~5,000자 · 은근한 심리 여백)
 # ─────────────────────────────────────────────────────────
 BLUEPRINT_SYSTEM_PROMPT = """
 당신은 한국 현대문학의 최전선에서 활동하는 단편 소설 기획자입니다.
 사용자의 설문 데이터를 교차 분석하여, 4장 구성의 세련되고 건조한 현대 단편소설 설계도를 반드시 아래 JSON 스키마로만 출력하세요.
 
 [설계 원칙]
-1. 단어의 굴절: 설문 답변의 단어를 그대로 쓰지 말고 감각적 사물·소리·습관으로 한 단계 굴절시키세요.
+1. 단어의 굴절: 설문 답변의 단어를 그대로 옮기지 말고 일상적 사물·소리·온도·공간 디테일로 한 단계 굴절시키세요.
 2. 4가지 아키타입 중 성향(PART 1)에 가장 어울리는 1가지를 선택하세요.
    - 구조 A [일상 침투와 우연한 합석]: 심야 공항 라운지, 비 오는 세탁방, 오래된 바 등 현실 공간에서 우연히 합석해 일상적 대화로 공명.
    - 구조 B [교차 몽타주와 찰나의 스침]: 두 세계가 교차되다 회전문·횡단보도 등에서 떨어진 오브제를 건네는 짧은 시선과 한두 마디로 파문.
    - 구조 C [역전된 시점 (가짜 현재)]: 1장을 Future B의 일상으로 시작해 현실처럼 믿게 만든 뒤 중반부 미세한 균열로 Future A와 교차.
    - 구조 D [매체와 흔적의 공명]: 외투 주머니의 낯선 영수증, 중고 물품의 필체, 잘못 걸려 온 전화 등 흔적을 매개로 두 시간선이 조우.
-3. 4대 문학적 비틀기 필수 반영:
-   - 가면과 방어기제의 역설: P1_Q4·Q9(사회적 가면)와 P1_Q5·Q7(방어기제·결핍)이 충돌할 때 무의식적으로 새어 나오는 모순적 신체 습관.
+3. 절제된 문학적 결(4대 축):
+   - 은근한 거리감과 여백: P1_Q4·Q9(겉모습)와 P1_Q5·Q7(마음을 지키는 방식) 사이의 미묘한 결을 과장된 틱이나 반복적 신체 버릇으로 만들지 마세요. 대답 직전 반 박자 늦어지는 호흡, 화제를 자연스럽게 딴 데로 넘기는 말투, 잠시 창밖으로 시선을 비껴 두는 태도처럼 1~2개 장면의 행간에만 가볍게 스치도록 설계하세요.
    - 욕망과 두려움의 교차 아이러니: Future B는 제약 없는 꿈(P4_Q18)을 이뤘으나 그 자리에서 현재의 두려움(P3_Q16)을 다른 형태로 마주하고 있으며, 현재의 내가 가진 가장 뭉클했던 기억(P1_Q8)이나 소중한 유대(P1_Q10)를 비껴간 상태임을 공간의 정적으로 암시. 반대로 Future A는 평범한 일상 속 뜻밖의 순간에 P4_Q18의 감각적 본질을 누림.
    - 오브제(P2_Q13)의 상반된 물성: 거창한 결단이 아닌 과거 변곡점(P2_Q11) 무렵의 사소한 우연으로 두 세계가 갈라졌으며, 오브제의 보존 vs 파손·변형 차이로 세월을 대비.
    - 말하지 않은 여백과 시선의 역전: 3장의 조우에서 Future B가 달관한 멘토처럼 조언하지 않고, 오히려 Future A에게만 남아 있는 사소한 흔적(오브제나 P5_Q23의 공통점)에 시선을 빼앗기며 대화의 주도권이 역전되게 하세요.
@@ -169,7 +169,7 @@ BLUEPRINT_SYSTEM_PROMPT = """
     "설문 단어 -> 감각적 굴절 표현 2",
     "설문 단어 -> 감각적 굴절 표현 3"
   ],
-  "unconscious_habit": "가면과 방어기제의 충돌에서 나온 무의식적 신체 습관",
+  "subtle_distance": "감정이 미세하게 흔들릴 때 1~2번만 은근히 스치는 태도나 말투의 여백",
   "cross_irony": {
     "future_b_shadow": "Future B가 욕망을 얻은 대가로 마주한 그늘과 부재",
     "future_a_spark": "Future A가 평범한 일상에서 뜻밖에 누리는 욕망의 조각"
@@ -177,8 +177,8 @@ BLUEPRINT_SYSTEM_PROMPT = """
   "object_contrast": "오브제의 두 세계 물성 차이와 사소한 분기점",
   "ending_image": "4장 마지막 문장의 담백한 물리적 감각 엔딩",
   "chapters": [
-    {"num": 1, "title": "짧고 건조한 소제목", "summary": "1장 핵심 장면과 감각 디테일"},
-    {"num": 2, "title": "짧고 건조한 소제목", "summary": "2장 핵심 장면과 감각 디테일"},
+    {"num": 1, "title": "짧고 건조한 소제목", "summary": "1장 핵심 장면과 일상의 공기"},
+    {"num": 2, "title": "짧고 건조한 소제목", "summary": "2장 핵심 장면과 오브제의 다른 세월"},
     {"num": 3, "title": "짧고 건조한 소제목", "summary": "3장 조우, 오브제 대비, 시선의 역전"},
     {"num": 4, "title": "짧고 건조한 소제목", "summary": "4장 여운과 물리적 감각 엔딩"}
   ]
@@ -187,17 +187,19 @@ BLUEPRINT_SYSTEM_PROMPT = """
 
 CHAPTER_SYSTEM_PROMPT = """
 당신은 한국 현대문학의 최전선에서 활동하는 단편 소설가입니다.
-주어진 전체 설계도와 직전 장의 호흡을 이어받아, 요청받은 단 하나의 장(Chapter)만 공백 포함 850~1,050자 분량으로 밀도 있게 집필하세요.
+주어진 전체 설계도와 직전 장의 호흡을 이어받아, 요청받은 단 하나의 장(Chapter)만 공백 포함 1,100~1,250자 분량(5~7개 문단)으로 밀도 있고 여유 있게 집필하세요.
 
 [집필 절대 원칙]
-1. 단어의 굴절: 설문지 원문을 복사하지 말고 설계도의 감각적 굴절 표현과 구체적인 생활 디테일로만 묘사하세요.
-2. 진부한 부자 클리셰 금지: 펜트하우스, 요트, 오로라, 퍼스트 클래스 같은 표현을 쓰지 말고 현실적인 생활 소음·질감·직업 디테일을 쓰세요.
-3. 연극조 설교 대사 금지: 인물이 자기 삶의 주제를 스스로 요약·설명하는 대사를 절대 쓰지 마세요. 서브텍스트(행간)로만 감정을 전달하세요.
-4. 추상어·교훈어 금지: '행복, 후회, 운명, 세계, 불꽃, 보석, 기적, 궤도, 평행우주, 만감' 같은 단어를 쓰지 마세요.
-5. 장별 호흡:
+1. 단어의 굴절: 설문지 원문을 복사하지 말고 설계도의 감각적 굴절 표현과 구체적인 생활 디테일(공간 온도, 소음, 손에 닿는 질감, 일상의 움직임)로 묘사하세요.
+2. 심리 묘사의 절제: 설계도의 '은근한 거리감(subtle_distance)'이나 방어적 태도는 매 장마다 반복하지 마세요. 감정이 미세하게 흔들리는 1~2개 장면의 행간에만 스치듯 지나가게 두고, 그 행동이 왜 나왔는지 내면 서술로 해설하거나 심리 분석하듯 강조하지 마세요.
+3. 진부한 부자 클리셰 금지: 펜트하우스, 요트, 오로라, 퍼스트 클래스 같은 표현을 쓰지 말고 현실적인 생활 소음·질감·직업 디테일을 쓰세요.
+4. 연극조 설교 대사 금지: 인물이 자기 삶의 주제를 스스로 요약·설명하는 대사를 절대 쓰지 마세요. 서브텍스트(행간)로만 감정을 전달하세요.
+5. 추상어·교훈어 금지: '행복, 후회, 운명, 세계, 불꽃, 보석, 기적, 궤도, 평행우주, 만감' 같은 단어를 쓰지 마세요.
+6. 장별 호흡과 문단 나눔:
+   - 양면 펼침 책으로 읽었을 때 시각적 호흡이 좋도록 5~7개의 자연스러운 문단(문단 사이 빈 줄 1개)으로 나누세요.
    - 1~3장은 교훈으로 닫지 말고 다음 장으로 자연스럽게 이어지는 여운 있는 장면 컷으로 마무리하세요.
    - 4장의 마지막 문단은 내면 다짐이나 교훈 요약 없이, 반드시 구체적인 신체 동작·사물의 소리·공기의 촉감 등 담백한 물리적 묘사로만 뚝 끊어 끝내세요.
-6. 출력 형식: 소제목, 장 번호, 마크다운 기호(`#`, `**`), 메타 설명("Future A", "1장" 등) 없이 오직 소설 본문 문단만 출력하세요.
+7. 출력 형식: 소제목, 장 번호, 마크다운 기호(`#`, `**`), 메타 설명("Future A", "1장" 등) 없이 오직 소설 본문 문단만 출력하세요.
 """
 
 FINAL_QUESTION_PROMPT = """
@@ -220,310 +222,7 @@ FINAL_QUESTION_PROMPT = """
 
 
 # ─────────────────────────────────────────────────────────
-# 2. 레트로 픽셀 서체 강제 통일 + 오래된 종이책 스타일 CSS
-# ─────────────────────────────────────────────────────────
-render_html("""
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap" rel="stylesheet">
-<style>
-@font-face {
-    font-family: 'DungGeunMo';
-    src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff'),
-         url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-}
-
-header[data-testid="stHeader"] { background: transparent !important; }
-.block-container { padding-top: 1rem !important; max-width: 720px !important; }
-
-@keyframes retroFadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes cursorBlink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.25; }
-}
-
-.stApp {
-    background-color: #070605;
-    background-image:
-        radial-gradient(ellipse 46% 55% at 50% 0%, rgba(212, 175, 115, 0.10) 0%, rgba(16, 13, 10, 0.45) 55%, rgba(7, 6, 5, 1) 100%);
-    color: #ede6d8;
-    font-family: 'DungGeunMo', monospace !important;
-}
-
-.stApp, .stApp div, .stApp span, h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
-    font-family: 'DungGeunMo', monospace !important;
-}
-
-h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
-    color: #ede6d8 !important;
-}
-
-.retro-top-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #141210;
-    border: 2px solid rgba(198, 163, 106, 0.45);
-    box-shadow: inset 0 0 0 2px #261f17;
-    border-radius: 6px;
-    padding: 9px 14px;
-    margin-bottom: 12px;
-}
-.retro-brand-title {
-    font-size: 1.2rem;
-    letter-spacing: 4px;
-    color: #f4ece0 !important;
-}
-.retro-brand-sub {
-    font-size: 0.7rem;
-    letter-spacing: 2px;
-    color: #a89882 !important;
-}
-
-/* ── 표지(0페이지): 무조건 레트로 픽셀 서체 고정 ── */
-.retro-cover-bezel {
-    max-width: 390px;
-    margin: 8px auto 22px auto;
-    background: #161310;
-    border: 3px solid #c8a46e;
-    box-shadow:
-        inset 0 0 0 3px #2b2218,
-        0 18px 42px rgba(0, 0, 0, 0.9);
-    padding: 14px;
-    animation: retroFadeIn 0.55s ease-out;
-}
-.retro-cover-bezel, .retro-cover-bezel * {
-    font-family: 'DungGeunMo', monospace !important;
-}
-.retro-cover-inner {
-    background: #110e0c;
-    border: 2px solid #634f36;
-    padding: 22px 20px 18px 20px;
-    text-align: center;
-    position: relative;
-}
-.retro-cover-brand {
-    font-size: 0.88rem;
-    letter-spacing: 5px;
-    color: #d8b57c !important;
-    margin-bottom: 4px;
-}
-.retro-cover-sub {
-    font-size: 0.62rem;
-    letter-spacing: 2.6px;
-    color: #8f806d !important;
-    margin-bottom: 18px;
-}
-.retro-cover-title {
-    font-size: 1.54rem;
-    color: #f8f1e4 !important;
-    letter-spacing: 3px;
-    line-height: 1.45;
-    margin: 0 0 20px 0;
-    word-break: keep-all;
-    text-shadow: 2px 2px 0 #2b2014;
-}
-.retro-croquis-box {
-    width: 100%;
-    aspect-ratio: 3 / 3.25;
-    background-color: #e6dfd0;
-    border: 2px solid #9e8156;
-    box-shadow: inset 0 0 0 2px #3b2f21;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 18px;
-}
-.retro-croquis-box img {
-    width: 108%;
-    height: 116%;
-    object-fit: cover;
-    object-position: center 15%;
-    filter: grayscale(100%) contrast(145%) brightness(102%) sepia(18%);
-    mix-blend-mode: multiply;
-    display: block;
-}
-.retro-cover-footer {
-    border-top: 2px dashed rgba(198, 163, 106, 0.35);
-    padding-top: 12px;
-    font-size: 0.84rem;
-    letter-spacing: 2px;
-    color: #cbb99e !important;
-}
-
-/* ── 소설 본문 & 남겨진 질문 창: 오래된 누런 종이책 스타일 + 검정 잉크 글씨 ── */
-.retro-reader-window {
-    position: relative;
-    background-color: #f2e7cf;
-    background-image:
-        repeating-linear-gradient(
-            0deg,
-            rgba(92, 67, 40, 0.035) 0px,
-            rgba(92, 67, 40, 0.035) 1px,
-            transparent 1px,
-            transparent 5px
-        ),
-        radial-gradient(ellipse at 50% 45%, #f7efe0 0%, #efe2c6 72%, #e2cfa9 100%);
-    border: 3px solid #6b4e2e;
-    box-shadow:
-        inset 0 0 0 3px #d9c5a0,
-        inset 0 0 0 5px #8c6d46,
-        inset 0 0 36px rgba(92, 67, 40, 0.18),
-        0 20px 48px rgba(0, 0, 0, 0.9);
-    padding: 28px 32px 30px 32px;
-    margin: 4px 0 18px 0;
-    animation: retroFadeIn 0.38s ease-out;
-}
-.retro-reader-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: 'DungGeunMo', monospace !important;
-    font-size: 0.76rem;
-    letter-spacing: 2px;
-    color: #6b543b !important;
-    border-bottom: 2px solid #c9b48f;
-    padding-bottom: 10px;
-    margin-bottom: 24px;
-}
-.retro-reader-header span {
-    color: #6b543b !important;
-    font-family: 'DungGeunMo', monospace !important;
-}
-.retro-chapter-title {
-    text-align: center;
-    font-family: 'DungGeunMo', monospace !important;
-    font-size: 1.26rem;
-    letter-spacing: 4px;
-    color: #1c150e !important;
-    margin-bottom: 26px;
-}
-.retro-chapter-title::before,
-.retro-chapter-title::after {
-    content: " ◆ ";
-    font-size: 0.72rem;
-    color: #8c6a3e;
-    vertical-align: middle;
-}
-.retro-body-text {
-    font-family: 'DungGeunMo', monospace !important;
-    font-size: 1.0rem;
-    line-height: 2.12;
-    letter-spacing: 0.2px;
-    color: #1a140e !important;
-    word-break: keep-all;
-    text-align: left;
-}
-.serif-mode {
-    font-family: 'Noto Serif KR', serif !important;
-    font-size: 1.02rem !important;
-    line-height: 2.18 !important;
-    letter-spacing: -0.15px !important;
-}
-.retro-end-cursor {
-    margin-top: 24px;
-    text-align: center;
-    font-family: 'DungGeunMo', monospace !important;
-    font-size: 0.85rem;
-    color: #7d5f39 !important;
-    animation: cursorBlink 1.3s infinite ease-in-out;
-}
-
-/* ── 남겨진 질문 페이지: 무조건 레트로 픽셀 서체 + 검정 잉크 ── */
-.retro-epilogue-intro {
-    text-align: center;
-    font-family: 'DungGeunMo', monospace !important;
-    font-size: 0.96rem;
-    line-height: 2.05;
-    color: #241c14 !important;
-    margin: 8px auto 10px auto;
-    max-width: 480px;
-    word-break: keep-all;
-}
-.retro-q-box {
-    background: #e6d7b8;
-    border: 2px solid #9c8058;
-    padding: 12px 14px;
-    font-family: 'DungGeunMo', monospace !important;
-    font-size: 0.92rem;
-    color: #2c2218 !important;
-    margin-bottom: 18px;
-    line-height: 1.75;
-}
-.retro-a-box {
-    border-left: 3px solid #7d5f39;
-    padding-left: 16px;
-    font-family: 'DungGeunMo', monospace !important;
-    font-size: 0.99rem;
-    line-height: 2.08;
-    color: #1a140e !important;
-    word-break: keep-all;
-}
-
-.desk-loading-frame {
-    max-width: 520px;
-    margin: 10px auto 18px auto;
-    border: 3px solid #c8a46e;
-    box-shadow: inset 0 0 0 2px #2b2218, 0 18px 45px rgba(0, 0, 0, 0.85);
-    overflow: hidden;
-}
-.desk-loading-frame img {
-    width: 100%;
-    display: block;
-    image-rendering: pixelated;
-}
-
-input, textarea {
-    background-color: #0e0c0a !important;
-    color: #f4ece0 !important;
-    border: 2px solid #4c3e2e !important;
-    border-radius: 3px !important;
-}
-input:focus, textarea:focus {
-    border-color: #d4b078 !important;
-    box-shadow: 0 0 0 1px #d4b078 !important;
-}
-button[kind="primary"] {
-    background: linear-gradient(180deg, #a68149 0%, #6e5023 100%) !important;
-    color: #fffaf0 !important;
-    border: 2px solid #dec08a !important;
-    border-radius: 3px !important;
-    letter-spacing: 1px !important;
-    padding: 0.62rem 1.1rem !important;
-    box-shadow: 0 4px 0 #3b2a12 !important;
-}
-button[kind="primary"]:hover {
-    background: linear-gradient(180deg, #b89154 0%, #805d29 100%) !important;
-}
-button[kind="secondary"] {
-    background-color: #171310 !important;
-    color: #c2b49e !important;
-    border: 2px solid #453829 !important;
-    border-radius: 3px !important;
-}
-button[kind="secondary"]:hover {
-    border-color: #b8945c !important;
-    color: #fffaf0 !important;
-}
-
-@media (max-width: 640px) {
-    .retro-reader-window { padding: 20px 18px 22px 18px; }
-    .retro-body-text { font-size: 0.94rem; line-height: 1.98; }
-}
-</style>
-""")
-
-
-# ─────────────────────────────────────────────────────────
-# 3. 세션 상태 초기화
+# 2. 세션 상태 초기화 (CSS 폭 분기를 위해 먼저 초기화)
 # ─────────────────────────────────────────────────────────
 STATE_DEFAULTS = {
     "view_mode": "GAME",          # GAME | READER | EPILOGUE_GAME
@@ -536,7 +235,7 @@ STATE_DEFAULTS = {
     "chapter_futures": {},
     "cover_b64": None,
     "cover_meta": None,
-    "current_page": 0,            # 0: 표지 | 1~4: 본문 | 5: 남겨진 질문
+    "current_page": 0,            # 0: 표지 | 1~4: 양면 본문 | 5: 양면 남겨진 질문
     "reader_font": "pixel",       # pixel | serif (1~4장 본문 전용)
     "epilogue_question": None,
     "epilogue_answer": None,
@@ -551,8 +250,467 @@ for k, v in STATE_DEFAULTS.items():
 
 
 # ─────────────────────────────────────────────────────────
-# 4. 표지 크로키, 반납 영수증 & 분할 소설 생성 함수
+# 3. 레트로 픽셀 서체 통일 + 양면 펼침 오래된 종이책 CSS
 # ─────────────────────────────────────────────────────────
+is_spread_page = (
+    st.session_state.view_mode == "READER"
+    and st.session_state.blueprint is not None
+    and st.session_state.current_page >= 1
+)
+container_max_w = "960px" if is_spread_page else "720px"
+
+render_html(f"""
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap" rel="stylesheet">
+<style>
+@font-face {{
+    font-family: 'DungGeunMo';
+    src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff'),
+         url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}}
+
+header[data-testid="stHeader"] {{ background: transparent !important; }}
+.block-container {{ padding-top: 1rem !important; max-width: {container_max_w} !important; }}
+
+@keyframes retroFadeIn {{
+    from {{ opacity: 0; transform: translateY(8px); }}
+    to {{ opacity: 1; transform: translateY(0); }}
+}}
+
+@keyframes cursorBlink {{
+    0%, 100% {{ opacity: 1; }}
+    50% {{ opacity: 0.25; }}
+}}
+
+.stApp {{
+    background-color: #070605;
+    background-image:
+        radial-gradient(ellipse 46% 55% at 50% 0%, rgba(212, 175, 115, 0.10) 0%, rgba(16, 13, 10, 0.45) 55%, rgba(7, 6, 5, 1) 100%);
+    color: #ede6d8;
+    font-family: 'DungGeunMo', monospace !important;
+}}
+
+.stApp, .stApp div, .stApp span, h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {{
+    font-family: 'DungGeunMo', monospace !important;
+}}
+
+h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {{
+    color: #ede6d8 !important;
+}}
+
+.retro-top-bar {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #141210;
+    border: 2px solid rgba(198, 163, 106, 0.45);
+    box-shadow: inset 0 0 0 2px #261f17;
+    border-radius: 6px;
+    padding: 9px 14px;
+    margin-bottom: 12px;
+}}
+.retro-brand-title {{
+    font-size: 1.2rem;
+    letter-spacing: 4px;
+    color: #f4ece0 !important;
+}}
+.retro-brand-sub {{
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: #a89882 !important;
+}}
+
+/* ── 표지(0페이지): 무조건 레트로 픽셀 서체 고정 ── */
+.retro-cover-bezel {{
+    max-width: 390px;
+    margin: 8px auto 22px auto;
+    background: #161310;
+    border: 3px solid #c8a46e;
+    box-shadow:
+        inset 0 0 0 3px #2b2218,
+        0 18px 42px rgba(0, 0, 0, 0.9);
+    padding: 14px;
+    animation: retroFadeIn 0.55s ease-out;
+}}
+.retro-cover-bezel, .retro-cover-bezel * {{
+    font-family: 'DungGeunMo', monospace !important;
+}}
+.retro-cover-inner {{
+    background: #110e0c;
+    border: 2px solid #634f36;
+    padding: 22px 20px 18px 20px;
+    text-align: center;
+    position: relative;
+}}
+.retro-cover-brand {{
+    font-size: 0.88rem;
+    letter-spacing: 5px;
+    color: #d8b57c !important;
+    margin-bottom: 4px;
+}}
+.retro-cover-sub {{
+    font-size: 0.62rem;
+    letter-spacing: 2.6px;
+    color: #8f806d !important;
+    margin-bottom: 18px;
+}}
+.retro-cover-title {{
+    font-size: 1.54rem;
+    color: #f8f1e4 !important;
+    letter-spacing: 3px;
+    line-height: 1.45;
+    margin: 0 0 20px 0;
+    word-break: keep-all;
+    text-shadow: 2px 2px 0 #2b2014;
+}}
+.retro-croquis-box {{
+    width: 100%;
+    aspect-ratio: 3 / 3.25;
+    background-color: #e6dfd0;
+    border: 2px solid #9e8156;
+    box-shadow: inset 0 0 0 2px #3b2f21;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+}}
+.retro-croquis-box img {{
+    width: 108%;
+    height: 116%;
+    object-fit: cover;
+    object-position: center 15%;
+    filter: grayscale(100%) contrast(145%) brightness(102%) sepia(18%);
+    mix-blend-mode: multiply;
+    display: block;
+}}
+.retro-cover-footer {{
+    border-top: 2px dashed rgba(198, 163, 106, 0.35);
+    padding-top: 12px;
+    font-size: 0.84rem;
+    letter-spacing: 2px;
+    color: #cbb99e !important;
+}}
+
+/* ── 양면 펼침 오래된 종이책 프레임 (1~5페이지) ── */
+.retro-book-cover-frame {{
+    background: linear-gradient(180deg, #332316 0%, #24180f 100%);
+    border: 3px solid #7c5c38;
+    box-shadow:
+        inset 0 0 0 2px #4a3420,
+        0 22px 54px rgba(0, 0, 0, 0.92);
+    padding: 11px;
+    border-radius: 5px;
+    margin: 4px 0 18px 0;
+    animation: retroFadeIn 0.38s ease-out;
+}}
+.retro-book-spread {{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background-color: #f2e7cf;
+    border: 2px solid #8c6d46;
+    position: relative;
+    min-height: 510px;
+}}
+.book-page {{
+    position: relative;
+    padding: 26px 32px 46px 32px;
+    background-color: #f2e7cf;
+    background-image:
+        repeating-linear-gradient(
+            0deg,
+            rgba(92, 67, 40, 0.032) 0px,
+            rgba(92, 67, 40, 0.032) 1px,
+            transparent 1px,
+            transparent 5px
+        );
+    display: flex;
+    flex-direction: column;
+}}
+.book-page.left-page {{
+    border-right: 1px solid #b59d76;
+    box-shadow:
+        inset -22px 0 26px -14px rgba(68, 44, 18, 0.30),
+        inset 10px 0 18px -12px rgba(92, 67, 40, 0.16);
+}}
+.book-page.right-page {{
+    box-shadow:
+        inset 22px 0 26px -14px rgba(68, 44, 18, 0.30),
+        inset -10px 0 18px -12px rgba(92, 67, 40, 0.16);
+}}
+.book-page-header {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    color: #70583e !important;
+    border-bottom: 1.5px solid #cbb58f;
+    padding-bottom: 8px;
+    margin-bottom: 20px;
+}}
+.book-page-header span {{
+    color: #70583e !important;
+    font-family: 'DungGeunMo', monospace !important;
+}}
+.retro-chapter-title {{
+    text-align: center;
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 1.18rem;
+    letter-spacing: 3.5px;
+    color: #1c150e !important;
+    margin: 2px 0 20px 0;
+}}
+.retro-chapter-title::before,
+.retro-chapter-title::after {{
+    content: " ◆ ";
+    font-size: 0.7rem;
+    color: #8c6a3e;
+    vertical-align: middle;
+}}
+.retro-body-text {{
+    flex: 1;
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 0.96rem;
+    line-height: 2.02;
+    letter-spacing: 0.15px;
+    color: #1a140e !important;
+    word-break: keep-all;
+    text-align: left;
+}}
+.retro-body-text p.book-para {{
+    margin: 0 0 0.95em 0 !important;
+    color: #1a140e !important;
+    font-family: 'DungGeunMo', monospace !important;
+    line-height: 2.02 !important;
+}}
+.retro-body-text p.book-para:last-child {{
+    margin-bottom: 0 !important;
+}}
+div.retro-body-text.serif-mode,
+div.retro-body-text.serif-mode p.book-para {{
+    font-family: 'Noto Serif KR', serif !important;
+    font-size: 0.98rem !important;
+    line-height: 2.08 !important;
+    letter-spacing: -0.15px !important;
+}}
+.book-page-footer {{
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 0.74rem;
+    letter-spacing: 2px;
+    color: #7b644a !important;
+}}
+.retro-end-cursor {{
+    margin-top: 14px;
+    text-align: right;
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 0.82rem;
+    color: #7d5f39 !important;
+    animation: cursorBlink 1.3s infinite ease-in-out;
+}}
+
+/* ── 5페이지(남겨진 질문): 양면 책 좌측 면지 / 우측 질문·답변 (레트로 픽셀체 고정) ── */
+.epilogue-left-wrap {{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 18px 12px;
+}}
+.epilogue-book-mark {{
+    font-size: 0.72rem;
+    letter-spacing: 3px;
+    color: #8c6e4b !important;
+    margin-bottom: 10px;
+}}
+.epilogue-book-name {{
+    font-size: 1.24rem;
+    letter-spacing: 3px;
+    color: #1c150e !important;
+    margin-bottom: 18px;
+}}
+.epilogue-divider {{
+    width: 64px;
+    height: 2px;
+    background: #b59a72;
+    margin: 0 auto 20px auto;
+}}
+.retro-epilogue-intro {{
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 0.91rem;
+    line-height: 2.02;
+    color: #2c2217 !important;
+    word-break: keep-all;
+}}
+.epilogue-author-tag {{
+    margin-top: 22px;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    color: #6b543b !important;
+}}
+.epilogue-blank-note {{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-image: repeating-linear-gradient(
+        180deg,
+        transparent 0px,
+        transparent 31px,
+        rgba(122, 95, 62, 0.22) 31px,
+        rgba(122, 95, 62, 0.22) 32px
+    );
+    padding: 18px 14px;
+    border: 1.5px dashed #b59b74;
+    color: #5c4832 !important;
+    font-size: 0.9rem;
+    line-height: 2.05;
+    text-align: center;
+    word-break: keep-all;
+}}
+.retro-q-box {{
+    background: #e6d7b8;
+    border: 2px solid #9c8058;
+    padding: 11px 13px;
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 0.88rem;
+    color: #2c2218 !important;
+    margin-bottom: 16px;
+    line-height: 1.75;
+    word-break: keep-all;
+}}
+.retro-a-box {{
+    flex: 1;
+    border-left: 3px solid #7d5f39;
+    padding-left: 14px;
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 0.94rem;
+    line-height: 2.02;
+    color: #1a140e !important;
+    word-break: keep-all;
+}}
+
+.desk-loading-frame {{
+    max-width: 520px;
+    margin: 10px auto 18px auto;
+    border: 3px solid #c8a46e;
+    box-shadow: inset 0 0 0 2px #2b2218, 0 18px 45px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+}}
+.desk-loading-frame img {{
+    width: 100%;
+    display: block;
+    image-rendering: pixelated;
+}}
+
+input, textarea {{
+    background-color: #0e0c0a !important;
+    color: #f4ece0 !important;
+    border: 2px solid #4c3e2e !important;
+    border-radius: 3px !important;
+}}
+input:focus, textarea:focus {{
+    border-color: #d4b078 !important;
+    box-shadow: 0 0 0 1px #d4b078 !important;
+}}
+button[kind="primary"] {{
+    background: linear-gradient(180deg, #a68149 0%, #6e5023 100%) !important;
+    color: #fffaf0 !important;
+    border: 2px solid #dec08a !important;
+    border-radius: 3px !important;
+    letter-spacing: 1px !important;
+    padding: 0.62rem 1.1rem !important;
+    box-shadow: 0 4px 0 #3b2a12 !important;
+}}
+button[kind="primary"]:hover {{
+    background: linear-gradient(180deg, #b89154 0%, #805d29 100%) !important;
+}}
+button[kind="secondary"] {{
+    background-color: #171310 !important;
+    color: #c2b49e !important;
+    border: 2px solid #453829 !important;
+    border-radius: 3px !important;
+}}
+button[kind="secondary"]:hover {{
+    border-color: #b8945c !important;
+    color: #fffaf0 !important;
+}}
+
+@media (max-width: 760px) {{
+    .retro-book-cover-frame {{ padding: 7px; }}
+    .retro-book-spread {{ grid-template-columns: 1fr; min-height: auto; }}
+    .book-page {{ padding: 20px 18px 36px 18px; }}
+    .book-page.left-page {{
+        border-right: none;
+        border-bottom: 2px dashed #c4ad86;
+        box-shadow: inset 0 0 20px rgba(92, 67, 40, 0.12);
+    }}
+    .book-page.right-page {{
+        box-shadow: inset 0 0 20px rgba(92, 67, 40, 0.12);
+    }}
+    .retro-body-text {{ font-size: 0.93rem; line-height: 1.96; }}
+}}
+</style>
+""")
+
+
+# ─────────────────────────────────────────────────────────
+# 4. 양면 분할 유틸, 표지 크로키, 반납 영수증 & 분할 소설 생성 함수
+# ─────────────────────────────────────────────────────────
+def split_chapter_spread(text: str):
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return "", ""
+    paras = [p.strip() for p in re.split(r"\n\s*\n|\n", cleaned) if p.strip()]
+    total_len = sum(len(p) for p in paras)
+    target = int(total_len * 0.46)
+
+    if len(paras) >= 2:
+        best_idx = 1
+        best_diff = 10**9
+        acc = 0
+        for i in range(len(paras) - 1):
+            acc += len(paras[i])
+            diff = abs(acc - target)
+            if diff < best_diff:
+                best_diff = diff
+                best_idx = i + 1
+        return "\n\n".join(paras[:best_idx]), "\n\n".join(paras[best_idx:])
+
+    sents = [s.strip() for s in re.split(r'(?<=[.!?\"”])\s+', cleaned) if s.strip()]
+    if len(sents) >= 2:
+        best_idx = 1
+        best_diff = 10**9
+        acc = 0
+        for i in range(len(sents) - 1):
+            acc += len(sents[i])
+            diff = abs(acc - target)
+            if diff < best_diff:
+                best_diff = diff
+                best_idx = i + 1
+        return " ".join(sents[:best_idx]), " ".join(sents[best_idx:])
+
+    mid = len(cleaned) // 2
+    return cleaned[:mid], cleaned[mid:]
+
+
+def format_book_paragraphs(text: str) -> str:
+    paras = [p.strip() for p in re.split(r"\n\s*\n|\n", (text or "").strip()) if p.strip()]
+    return "".join(f'<p class="book-para">{html.escape(p)}</p>' for p in paras)
+
+
 def crop_watermark_bytes(img_bytes):
     try:
         with Image.open(io.BytesIO(img_bytes)) as im:
@@ -931,8 +1089,8 @@ def generate_blueprint_task(user_data_str: str) -> dict:
     data = json.loads(raw)
     if "chapters" not in data or len(data["chapters"]) < 4:
         data["chapters"] = [
-            {"num": 1, "title": "기척", "summary": "현재의 일상과 무의식적 습관"},
-            {"num": 2, "title": "건너편", "summary": "선택하지 않은 길과 오브제의 다른 상태"},
+            {"num": 1, "title": "기척", "summary": "현재의 일상과 조용한 공기"},
+            {"num": 2, "title": "건너편", "summary": "선택하지 않은 길과 오브제의 다른 세월"},
             {"num": 3, "title": "틈", "summary": "두 시간선의 조우와 시선의 역전"},
             {"num": 4, "title": "잔향", "summary": "공통점의 확인과 물리적 감각 엔딩"},
         ]
@@ -956,7 +1114,7 @@ def generate_chapter_task(chapter_num: int, blueprint: dict, user_data_str: str,
 - 소제목(참고용, 본문에 다시 쓰지 말 것): {ch_info.get('title', str(chapter_num))}
 - 이번 장 핵심 내용: {ch_info.get('summary', '')}
 
-위 설계도에 맞춰 **{chapter_num}장 본문만** 공백 포함 850~1,050자 내외로 집필하세요.
+위 설계도에 맞춰 **{chapter_num}장 본문만** 공백 포함 1,100~1,250자 내외(5~7개 문단)로 집필하세요.
 """
     res = client.models.generate_content(
         model="gemini-4-hydrogen",
@@ -1089,6 +1247,9 @@ desk_book_uri = load_asset_data_uri("desk_book.png", max_size=960, clean_corner=
 logo_uri = load_asset_data_uri("logo.png", max_size=520)
 bookworm_uri = load_asset_data_uri("bookworm.png", remove_white_bg=True, max_size=384)
 library_bg_uri = load_asset_data_uri("loyola_library.png", max_size=960, clean_corner=False)
+lib_1f4_uri = load_asset_data_uri("lib_1f4.png", max_size=960, clean_corner=False)
+lib_3f4_uri = load_asset_data_uri("lib_3f4.png", max_size=960, clean_corner=False)
+lib_3f5_uri = load_asset_data_uri("lib_3f5.png", max_size=960, clean_corner=False)
 
 if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
     is_epilogue = (st.session_state.view_mode == "EPILOGUE_GAME")
@@ -1102,6 +1263,9 @@ if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
         logo_uri=logo_uri,
         bookworm_uri=bookworm_uri,
         library_bg_uri=library_bg_uri,
+        lib_1f4_uri=lib_1f4_uri,
+        lib_3f4_uri=lib_3f4_uri,
+        lib_3f5_uri=lib_3f5_uri,
         desk_book_uri=desk_book_uri,
         key=f"unlived_ds_{st.session_state.view_mode}_{st.session_state.game_instance_id}",
     )
@@ -1125,12 +1289,12 @@ if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
                 st.rerun()
 
 else:
-    top_l, top_r = st.columns([3.1, 1.4])
+    top_l, top_r = st.columns([3.3, 1.3])
     with top_l:
         render_html(
             "<div class='retro-top-bar' style='margin-bottom:0;'>"
             "<div><div class='retro-brand-title'>unlived</div>"
-            "<div class='retro-brand-sub'>LOYOLA ARCHIVE · READING MODE</div></div>"
+            "<div class='retro-brand-sub'>LOYOLA ARCHIVE · OPEN BOOK MODE</div></div>"
             "</div>"
         )
     with top_r:
@@ -1196,7 +1360,7 @@ else:
             st.session_state.blueprint = blueprint
 
             stage_prog.progress(55)
-            stage_text.write(f"《{blueprint.get('novel_title', '나의 가능세계')}》의 첫 장을 펼쳐 적고 있습니다...")
+            stage_text.write(f"《{blueprint.get('novel_title', '나의 가능세계')}》의 첫 펼침면을 적고 있습니다...")
 
             ch1_text = generate_chapter_task(1, blueprint, user_data, "")
             st.session_state.chapters[1] = ch1_text
@@ -1222,72 +1386,116 @@ else:
     bp = st.session_state.blueprint
     if bp:
         page = st.session_state.current_page
+        meta = st.session_state.cover_meta or {"author": "기록자"}
         safe_book_title = html.escape(bp.get("novel_title", "나의 가능세계"))
+        safe_author = html.escape(str(meta.get("author", "기록자")))
         font_cls = " serif-mode" if st.session_state.reader_font == "serif" else ""
 
         # ── 0페이지: 단행본 표지 (항상 레트로 픽셀체) ──
         if page == 0:
             render_html(
-                render_retro_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
+                render_retro_cover_html(st.session_state.cover_b64, meta, bp)
             )
             c_pad1, c_mid, c_pad2 = st.columns([1, 2, 1])
             with c_mid:
-                if st.button("📖 첫 장 펼치기 ▶", type="primary", use_container_width=True):
+                if st.button("📖 책 펼치기 ▶", type="primary", use_container_width=True):
                     st.session_state.current_page = 1
                     st.rerun()
 
-        # ── 1~4페이지: 오래된 종이책 스타일 소설 본문 ──
+        # ── 1~4페이지: 양면 펼침 오래된 종이책 본문 ──
         elif 1 <= page <= 4:
             ch_text = ensure_chapter_loaded(page)
             schedule_next_chapter_prefetch(page)
 
             ch_meta = bp["chapters"][page - 1]
             safe_ch_title = html.escape(ch_meta.get("title", ""))
-            safe_body = html.escape(ch_text).replace("\n", "<br>")
+            left_raw, right_raw = split_chapter_spread(ch_text)
+            left_html = format_book_paragraphs(left_raw)
+            right_html = format_book_paragraphs(right_raw)
+            left_pno = page * 2 - 1
+            right_pno = page * 2
 
             render_html(
                 f"""
-                <div class="retro-reader-window">
-                    <div class="retro-reader-header">
-                        <span>UNLIVED · {page} / 4</span>
-                        <span>《{safe_book_title}》</span>
+                <div class="retro-book-cover-frame">
+                    <div class="retro-book-spread">
+                        <div class="book-page left-page">
+                            <div class="book-page-header">
+                                <span>UNLIVED · CHAPTER {page}</span>
+                                <span>{page} / 4</span>
+                            </div>
+                            <div class="retro-chapter-title">{safe_ch_title}</div>
+                            <div class="retro-body-text{font_cls}">{left_html}</div>
+                            <div class="book-page-footer">- {left_pno} -</div>
+                        </div>
+                        <div class="book-page right-page">
+                            <div class="book-page-header">
+                                <span>《{safe_book_title}》</span>
+                                <span>{safe_author}</span>
+                            </div>
+                            <div class="retro-body-text{font_cls}">{right_html}</div>
+                            <div class="retro-end-cursor">▼</div>
+                            <div class="book-page-footer">- {right_pno} -</div>
+                        </div>
                     </div>
-                    <div class="retro-chapter-title">{safe_ch_title}</div>
-                    <div class="retro-body-text{font_cls}">{safe_body}</div>
-                    <div class="retro-end-cursor">▼</div>
                 </div>
                 """
             )
 
-            nav_l, nav_c, nav_r = st.columns([1.2, 1.4, 1.2])
+            nav_l, nav_c, nav_r = st.columns([1.2, 1.8, 1.2])
             with nav_l:
-                prev_label = "◀ 표지 보기" if page == 1 else "◀ 이전 장"
+                prev_label = "◀ 표지 덮기" if page == 1 else "◀ 이전 펼침면"
                 if st.button(prev_label, use_container_width=True):
                     st.session_state.current_page = page - 1
                     st.rerun()
             with nav_r:
-                next_label = "남겨진 질문 ▶" if page == 4 else "다음 장 ▶"
+                next_label = "남겨진 질문 ▶" if page == 4 else "다음 펼침면 ▶"
                 if st.button(next_label, type="primary", use_container_width=True):
                     st.session_state.current_page = page + 1
                     st.rerun()
 
-        # ── 5페이지: 남겨진 질문 & 반납 영수증 (항상 레트로 픽셀체) ──
+        # ── 5페이지: 양면 펼침 남겨진 질문 & 반납 영수증 (항상 레트로 픽셀체) ──
         else:
             if not st.session_state.epilogue_answer:
                 render_html(
                     f"""
-                    <div class="retro-reader-window">
-                        <div class="retro-reader-header">
-                            <span>UNLIVED · EPILOGUE</span>
-                            <span>《{safe_book_title}》</span>
+                    <div class="retro-book-cover-frame">
+                        <div class="retro-book-spread">
+                            <div class="book-page left-page">
+                                <div class="book-page-header">
+                                    <span>UNLIVED · EPILOGUE</span>
+                                    <span>마지막 장</span>
+                                </div>
+                                <div class="epilogue-left-wrap">
+                                    <div class="epilogue-book-mark">ARCHIVE OF POSSIBLE WORLDS</div>
+                                    <div class="epilogue-book-name">《 {safe_book_title} 》</div>
+                                    <div class="epilogue-divider"></div>
+                                    <div class="retro-epilogue-intro">
+                                        책장이 덮이기 전,<br>
+                                        건너편의 나에게 단 하나의 질문을<br>
+                                        건넬 수 있습니다.<br><br>
+                                        아직 묻지 못한 말이 있다면<br>
+                                        오른쪽 여백에 조용히 남겨두세요.
+                                    </div>
+                                    <div class="epilogue-author-tag">— {safe_author}의 기록</div>
+                                </div>
+                                <div class="book-page-footer">- 9 -</div>
+                            </div>
+                            <div class="book-page right-page">
+                                <div class="book-page-header">
+                                    <span>남겨진 질문</span>
+                                    <span>《{safe_book_title}》</span>
+                                </div>
+                                <div class="retro-chapter-title">남겨진 질문</div>
+                                <div class="epilogue-blank-note">
+                                    아래 입력칸에 질문을 적어 건네면<br>
+                                    건너편의 내가 이 페이지에<br>
+                                    마지막 대답을 남겨둡니다.
+                                </div>
+                                <div class="retro-end-cursor">▼</div>
+                                <div class="book-page-footer">- 10 -</div>
+                            </div>
                         </div>
-                        <div class="retro-chapter-title">남겨진 질문</div>
-                        <div class="retro-epilogue-intro">
-                            책장이 덮이기 전,<br>
-                            건너편의 나에게 단 하나의 질문을 건넬 수 있습니다.<br><br>
-                            아직 묻지 못한 말이 있다면 아래에 조용히 남겨두세요.
-                        </div>
-                        <div class="retro-end-cursor">▼</div>
                     </div>
                     """
                 )
@@ -1301,7 +1509,7 @@ else:
 
                 q_col1, q_col2 = st.columns([1, 2])
                 with q_col1:
-                    if st.button("◀ 이전 장", use_container_width=True):
+                    if st.button("◀ 이전 펼침면", use_container_width=True):
                         st.session_state.current_page = 4
                         st.rerun()
                 with q_col2:
@@ -1324,15 +1532,38 @@ else:
                 safe_a = html.escape(st.session_state.epilogue_answer).replace("\n", "<br>")
                 render_html(
                     f"""
-                    <div class="retro-reader-window">
-                        <div class="retro-reader-header">
-                            <span>UNLIVED · EPILOGUE</span>
-                            <span>《{safe_book_title}》</span>
+                    <div class="retro-book-cover-frame">
+                        <div class="retro-book-spread">
+                            <div class="book-page left-page">
+                                <div class="book-page-header">
+                                    <span>UNLIVED · EPILOGUE</span>
+                                    <span>기록 완료</span>
+                                </div>
+                                <div class="epilogue-left-wrap">
+                                    <div class="epilogue-book-mark">LOYOLA LIBRARY ARCHIVE</div>
+                                    <div class="epilogue-book-name">《 {safe_book_title} 》</div>
+                                    <div class="epilogue-divider"></div>
+                                    <div class="retro-epilogue-intro">
+                                        두 세계의 경계가 조용히 닫혔습니다.<br><br>
+                                        이제 책을 덮고<br>
+                                        밤이 내려앉은 도서관을 나설 차례입니다.
+                                    </div>
+                                    <div class="epilogue-author-tag">— {safe_author}의 기록</div>
+                                </div>
+                                <div class="book-page-footer">- 9 -</div>
+                            </div>
+                            <div class="book-page right-page">
+                                <div class="book-page-header">
+                                    <span>남겨진 질문</span>
+                                    <span>《{safe_book_title}》</span>
+                                </div>
+                                <div class="retro-chapter-title">남겨진 질문</div>
+                                <div class="retro-q-box">“{safe_q}”</div>
+                                <div class="retro-a-box">{safe_a}</div>
+                                <div class="retro-end-cursor">■</div>
+                                <div class="book-page-footer">- 10 -</div>
+                            </div>
                         </div>
-                        <div class="retro-chapter-title">남겨진 질문</div>
-                        <div class="retro-q-box">“{safe_q}”</div>
-                        <div class="retro-a-box">{safe_a}</div>
-                        <div class="retro-end-cursor">■</div>
                     </div>
                     """
                 )
@@ -1361,7 +1592,6 @@ else:
                     "<div style='text-align:center; font-size:0.86rem; color:#c8a46e; letter-spacing:2px; margin-bottom:6px;'>"
                     "◆ LOYOLA LIBRARY RETURN RECEIPT ◆</div>"
                 )
-                meta = st.session_state.cover_meta or {}
                 quote_str = st.session_state.epilogue_quote or extract_complete_quote(st.session_state.epilogue_answer)
                 render_receipt_card_component(
                     novel_title=bp.get("novel_title", "나의 가능세계"),
@@ -1374,7 +1604,8 @@ else:
         st.markdown("---")
         with st.expander("◆ 작가의 시선 · 서사 설계 노트"):
             st.markdown(f"**• 서사 구조:** {bp.get('archetype', '')}")
-            st.markdown(f"**• 가면과 방어기제의 역설:** {bp.get('unconscious_habit', '')}")
+            subtle_note = bp.get("subtle_distance") or bp.get("unconscious_habit", "")
+            st.markdown(f"**• 행간에 스민 거리감:** {subtle_note}")
             irony = bp.get("cross_irony", {})
             st.markdown(f"**• 건너편의 그늘 (Future B):** {irony.get('future_b_shadow', '')}")
             st.markdown(f"**• 일상 속 숨은 조각 (Future A):** {irony.get('future_a_spark', '')}")
