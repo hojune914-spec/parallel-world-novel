@@ -220,7 +220,7 @@ FINAL_QUESTION_PROMPT = """
 
 
 # ─────────────────────────────────────────────────────────
-# 2. 레트로 닌텐도 DS 통일 CSS + 명조 서체 전환 지원
+# 2. 레트로 픽셀 서체 강제 통일 + 오래된 종이책 스타일 CSS
 # ─────────────────────────────────────────────────────────
 render_html("""
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -229,9 +229,11 @@ render_html("""
 <style>
 @font-face {
     font-family: 'DungGeunMo';
-    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+    src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff'),
+         url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
     font-weight: normal;
     font-style: normal;
+    font-display: swap;
 }
 
 header[data-testid="stHeader"] { background: transparent !important; }
@@ -252,11 +254,14 @@ header[data-testid="stHeader"] { background: transparent !important; }
     background-image:
         radial-gradient(ellipse 46% 55% at 50% 0%, rgba(212, 175, 115, 0.10) 0%, rgba(16, 13, 10, 0.45) 55%, rgba(7, 6, 5, 1) 100%);
     color: #ede6d8;
-    font-family: 'DungGeunMo', monospace;
+    font-family: 'DungGeunMo', monospace !important;
+}
+
+.stApp, .stApp div, .stApp span, h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
+    font-family: 'DungGeunMo', monospace !important;
 }
 
 h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
-    font-family: 'DungGeunMo', monospace !important;
     color: #ede6d8 !important;
 }
 
@@ -282,6 +287,7 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     color: #a89882 !important;
 }
 
+/* ── 표지(0페이지): 무조건 레트로 픽셀 서체 고정 ── */
 .retro-cover-bezel {
     max-width: 390px;
     margin: 8px auto 22px auto;
@@ -292,6 +298,9 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
         0 18px 42px rgba(0, 0, 0, 0.9);
     padding: 14px;
     animation: retroFadeIn 0.55s ease-out;
+}
+.retro-cover-bezel, .retro-cover-bezel * {
+    font-family: 'DungGeunMo', monospace !important;
 }
 .retro-cover-inner {
     background: #110e0c;
@@ -313,7 +322,7 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     margin-bottom: 18px;
 }
 .retro-cover-title {
-    font-size: 1.52rem;
+    font-size: 1.54rem;
     color: #f8f1e4 !important;
     letter-spacing: 3px;
     line-height: 1.45;
@@ -350,23 +359,26 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     color: #cbb99e !important;
 }
 
+/* ── 소설 본문 & 남겨진 질문 창: 오래된 누런 종이책 스타일 + 검정 잉크 글씨 ── */
 .retro-reader-window {
     position: relative;
-    background-color: #110e0b;
+    background-color: #f2e7cf;
     background-image:
         repeating-linear-gradient(
             0deg,
-            rgba(255, 240, 210, 0.015) 0px,
-            rgba(255, 240, 210, 0.015) 2px,
-            transparent 2px,
-            transparent 4px
-        );
-    border: 3px solid #c8a46e;
+            rgba(92, 67, 40, 0.035) 0px,
+            rgba(92, 67, 40, 0.035) 1px,
+            transparent 1px,
+            transparent 5px
+        ),
+        radial-gradient(ellipse at 50% 45%, #f7efe0 0%, #efe2c6 72%, #e2cfa9 100%);
+    border: 3px solid #6b4e2e;
     box-shadow:
-        inset 0 0 0 3px #2b2218,
-        inset 0 0 0 5px #5c4830,
+        inset 0 0 0 3px #d9c5a0,
+        inset 0 0 0 5px #8c6d46,
+        inset 0 0 36px rgba(92, 67, 40, 0.18),
         0 20px 48px rgba(0, 0, 0, 0.9);
-    padding: 26px 30px 28px 30px;
+    padding: 28px 32px 30px 32px;
     margin: 4px 0 18px 0;
     animation: retroFadeIn 0.38s ease-out;
 }
@@ -374,75 +386,85 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    font-family: 'DungGeunMo', monospace !important;
     font-size: 0.76rem;
     letter-spacing: 2px;
-    color: #a89476 !important;
-    border-bottom: 2px solid #3d3122;
+    color: #6b543b !important;
+    border-bottom: 2px solid #c9b48f;
     padding-bottom: 10px;
     margin-bottom: 24px;
 }
+.retro-reader-header span {
+    color: #6b543b !important;
+    font-family: 'DungGeunMo', monospace !important;
+}
 .retro-chapter-title {
     text-align: center;
-    font-size: 1.24rem;
+    font-family: 'DungGeunMo', monospace !important;
+    font-size: 1.26rem;
     letter-spacing: 4px;
-    color: #f4e6cc !important;
+    color: #1c150e !important;
     margin-bottom: 26px;
-    text-shadow: 2px 2px 0 #261d12;
 }
 .retro-chapter-title::before,
 .retro-chapter-title::after {
     content: " ◆ ";
     font-size: 0.72rem;
-    color: #b8945c;
+    color: #8c6a3e;
     vertical-align: middle;
 }
 .retro-body-text {
     font-family: 'DungGeunMo', monospace !important;
     font-size: 1.0rem;
-    line-height: 2.1;
+    line-height: 2.12;
     letter-spacing: 0.2px;
-    color: #efe7d9 !important;
+    color: #1a140e !important;
     word-break: keep-all;
     text-align: left;
 }
 .serif-mode {
     font-family: 'Noto Serif KR', serif !important;
     font-size: 1.02rem !important;
-    line-height: 2.15 !important;
+    line-height: 2.18 !important;
     letter-spacing: -0.15px !important;
 }
 .retro-end-cursor {
     margin-top: 24px;
     text-align: center;
+    font-family: 'DungGeunMo', monospace !important;
     font-size: 0.85rem;
-    color: #d4b078 !important;
+    color: #7d5f39 !important;
     animation: cursorBlink 1.3s infinite ease-in-out;
 }
 
+/* ── 남겨진 질문 페이지: 무조건 레트로 픽셀 서체 + 검정 잉크 ── */
 .retro-epilogue-intro {
     text-align: center;
+    font-family: 'DungGeunMo', monospace !important;
     font-size: 0.96rem;
     line-height: 2.05;
-    color: #ded2be !important;
+    color: #241c14 !important;
     margin: 8px auto 10px auto;
     max-width: 480px;
     word-break: keep-all;
 }
 .retro-q-box {
-    background: #1a1510;
-    border: 2px solid #4a3b2a;
+    background: #e6d7b8;
+    border: 2px solid #9c8058;
     padding: 12px 14px;
+    font-family: 'DungGeunMo', monospace !important;
     font-size: 0.92rem;
-    color: #cbb99e !important;
+    color: #2c2218 !important;
     margin-bottom: 18px;
     line-height: 1.75;
 }
 .retro-a-box {
-    border-left: 3px solid #c8a46e;
+    border-left: 3px solid #7d5f39;
     padding-left: 16px;
+    font-family: 'DungGeunMo', monospace !important;
     font-size: 0.99rem;
     line-height: 2.08;
-    color: #f5eee0 !important;
+    color: #1a140e !important;
     word-break: keep-all;
 }
 
@@ -515,7 +537,7 @@ STATE_DEFAULTS = {
     "cover_b64": None,
     "cover_meta": None,
     "current_page": 0,            # 0: 표지 | 1~4: 본문 | 5: 남겨진 질문
-    "reader_font": "pixel",       # pixel | serif
+    "reader_font": "pixel",       # pixel | serif (1~4장 본문 전용)
     "epilogue_question": None,
     "epilogue_answer": None,
     "epilogue_quote": None,
@@ -661,7 +683,6 @@ def render_retro_cover_html(img_b64, meta, blueprint=None):
 
 
 def extract_complete_quote(answer: str) -> str:
-    """JSON 파싱 실패 시에도 말줄임표 없이 완결된 1~2문장만 안전 추출"""
     clean = re.sub(r"\s+", " ", (answer or "").strip())
     sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean) if s.strip()]
     if not sents:
@@ -675,7 +696,6 @@ def extract_complete_quote(answer: str) -> str:
 
 
 def render_receipt_card_component(novel_title: str, author: str, question: str, quote: str, return_ts: str):
-    """로욜라 도서관 반납 영수증 (완결 문장 발췌 + <img> 변환으로 모바일 길게 눌러 저장 & PNG 다운로드 동시 지원)"""
     payload_json = json.dumps({
         "title": novel_title or "나의 가능세계",
         "author": author or "기록자",
@@ -692,7 +712,8 @@ def render_receipt_card_component(novel_title: str, author: str, question: str, 
     <style>
       @font-face {{
         font-family: 'DungGeunMo';
-        src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+        src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff'),
+             url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
         font-weight: normal;
         font-style: normal;
       }}
@@ -1067,7 +1088,7 @@ def reset_to_game():
 desk_book_uri = load_asset_data_uri("desk_book.png", max_size=960, clean_corner=True)
 logo_uri = load_asset_data_uri("logo.png", max_size=520)
 bookworm_uri = load_asset_data_uri("bookworm.png", remove_white_bg=True, max_size=384)
-library_bg_uri = load_asset_data_uri("loyola_library.png", max_size=960, clean_corner=True)
+library_bg_uri = load_asset_data_uri("loyola_library.png", max_size=960, clean_corner=False)
 
 if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
     is_epilogue = (st.session_state.view_mode == "EPILOGUE_GAME")
@@ -1104,8 +1125,7 @@ if st.session_state.view_mode in ("GAME", "EPILOGUE_GAME"):
                 st.rerun()
 
 else:
-    # 상단 바 + 서체 전환 버튼
-    top_l, top_r = st.columns([3.2, 1.3])
+    top_l, top_r = st.columns([3.1, 1.4])
     with top_l:
         render_html(
             "<div class='retro-top-bar' style='margin-bottom:0;'>"
@@ -1115,7 +1135,7 @@ else:
         )
     with top_r:
         st.markdown("<div style='height:4px;'></div>", unsafe_allow_html=True)
-        font_btn_label = "서체: 픽셀 → 명조" if st.session_state.reader_font == "pixel" else "서체: 명조 → 픽셀"
+        font_btn_label = "본문: 픽셀 → 명조" if st.session_state.reader_font == "pixel" else "본문: 명조 → 픽셀"
         if st.button(font_btn_label, use_container_width=True):
             st.session_state.reader_font = "serif" if st.session_state.reader_font == "pixel" else "pixel"
             st.rerun()
@@ -1161,7 +1181,7 @@ else:
         if desk_book_uri:
             render_html(f'<div class="desk-loading-frame"><img src="{desk_book_uri}" alt="책상 위 책"></div>')
 
-        status_box = st.status("책벌레가 꺼내온 책의 첫 장을 펼치는 중입니다...", expanded=True)
+        status_box = st.status("모모가 비밀서재에서 가져온 책의 첫 장을 펼치는 중입니다...", expanded=True)
         stage_text = status_box.empty()
         stage_prog = status_box.progress(15)
 
@@ -1201,38 +1221,11 @@ else:
 
     bp = st.session_state.blueprint
     if bp:
-        if st.session_state.play_page_sfx:
-            components.html(
-                """
-                <script>
-                try {
-                  const AC = window.AudioContext || window.webkitAudioContext;
-                  if (AC) {
-                    const ac = new AC();
-                    const buf = ac.createBuffer(1, ac.sampleRate * 0.08, ac.sampleRate);
-                    const ch = buf.getChannelData(0);
-                    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length) * 0.12;
-                    const src = ac.createBufferSource();
-                    src.buffer = buf;
-                    const flt = ac.createBiquadFilter();
-                    flt.type = 'bandpass';
-                    flt.frequency.value = 1800;
-                    src.connect(flt);
-                    flt.connect(ac.destination);
-                    src.start();
-                  }
-                } catch (e) {}
-                </script>
-                """,
-                height=0,
-            )
-            st.session_state.play_page_sfx = False
-
         page = st.session_state.current_page
         safe_book_title = html.escape(bp.get("novel_title", "나의 가능세계"))
         font_cls = " serif-mode" if st.session_state.reader_font == "serif" else ""
 
-        # ── 0페이지: 단행본 표지 ──
+        # ── 0페이지: 단행본 표지 (항상 레트로 픽셀체) ──
         if page == 0:
             render_html(
                 render_retro_cover_html(st.session_state.cover_b64, st.session_state.cover_meta, bp)
@@ -1241,10 +1234,9 @@ else:
             with c_mid:
                 if st.button("📖 첫 장 펼치기 ▶", type="primary", use_container_width=True):
                     st.session_state.current_page = 1
-                    st.session_state.play_page_sfx = True
                     st.rerun()
 
-        # ── 1~4페이지: 소설 본문 (표지 없이 바로 표시) ──
+        # ── 1~4페이지: 오래된 종이책 스타일 소설 본문 ──
         elif 1 <= page <= 4:
             ch_text = ensure_chapter_loaded(page)
             schedule_next_chapter_prefetch(page)
@@ -1272,16 +1264,14 @@ else:
                 prev_label = "◀ 표지 보기" if page == 1 else "◀ 이전 장"
                 if st.button(prev_label, use_container_width=True):
                     st.session_state.current_page = page - 1
-                    st.session_state.play_page_sfx = True
                     st.rerun()
             with nav_r:
                 next_label = "남겨진 질문 ▶" if page == 4 else "다음 장 ▶"
                 if st.button(next_label, type="primary", use_container_width=True):
                     st.session_state.current_page = page + 1
-                    st.session_state.play_page_sfx = True
                     st.rerun()
 
-        # ── 5페이지: 남겨진 질문 & 반납 영수증 ──
+        # ── 5페이지: 남겨진 질문 & 반납 영수증 (항상 레트로 픽셀체) ──
         else:
             if not st.session_state.epilogue_answer:
                 render_html(
@@ -1292,7 +1282,7 @@ else:
                             <span>《{safe_book_title}》</span>
                         </div>
                         <div class="retro-chapter-title">남겨진 질문</div>
-                        <div class="retro-epilogue-intro{font_cls}">
+                        <div class="retro-epilogue-intro">
                             책장이 덮이기 전,<br>
                             건너편의 나에게 단 하나의 질문을 건넬 수 있습니다.<br><br>
                             아직 묻지 못한 말이 있다면 아래에 조용히 남겨두세요.
@@ -1313,7 +1303,6 @@ else:
                 with q_col1:
                     if st.button("◀ 이전 장", use_container_width=True):
                         st.session_state.current_page = 4
-                        st.session_state.play_page_sfx = True
                         st.rerun()
                 with q_col2:
                     if st.button("질문 건네기 ▶", type="primary", use_container_width=True):
@@ -1329,7 +1318,6 @@ else:
                                 st.session_state.epilogue_question = user_q.strip()
                                 st.session_state.epilogue_answer = answer
                                 st.session_state.epilogue_quote = quote
-                                st.session_state.play_page_sfx = True
                                 st.rerun()
             else:
                 safe_q = html.escape(st.session_state.epilogue_question)
@@ -1342,8 +1330,8 @@ else:
                             <span>《{safe_book_title}》</span>
                         </div>
                         <div class="retro-chapter-title">남겨진 질문</div>
-                        <div class="retro-q-box{font_cls}">“{safe_q}”</div>
-                        <div class="retro-a-box{font_cls}">{safe_a}</div>
+                        <div class="retro-q-box">“{safe_q}”</div>
+                        <div class="retro-a-box">{safe_a}</div>
                         <div class="retro-end-cursor">■</div>
                     </div>
                     """
@@ -1358,7 +1346,6 @@ else:
                 with fin_c1:
                     if st.button("◀ 표지부터 다시 읽기", use_container_width=True):
                         st.session_state.current_page = 0
-                        st.session_state.play_page_sfx = True
                         st.rerun()
                 with fin_c2:
                     st.download_button(
