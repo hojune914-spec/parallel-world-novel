@@ -986,14 +986,14 @@ const CAMPUS_NPCS = [
 
 // ── 1관 2층 대출데스크(모모 거점) 개별 가구 충돌 & 구경 대사 ──
 const LIBRARY_SOLIDS = [
-  { x: 176, y: 120, w: 138, h: 74, name: "대출·반납 데스크", desc: "로욜라 1관 2층 중앙 데스크다. 반납함과 오래된 종이 놓여 있다." },
-  { x: 52,  y: 212, w: 102, h: 48, name: "열람석 학생들", desc: "「 쉿... 왼쪽 위 계단으로 올라가면 1관 4층 생각하는 숲이랑 고서실이 나와. 」" },
-  { x: 52,  y: 282, w: 102, h: 48, name: "열람석 학생", desc: "「 초록 스탠드 켜놓고 책 읽으면 시간 가는 줄 모르겠더라. 」" },
-  { x: 336, y: 212, w: 102, h: 48, name: "열람석 학생들", desc: "「 오른쪽 아치 문을 통과하면 3관 4층 캐럴이랑 5층 만레사존으로 바로 이어져. 」" },
-  { x: 336, y: 282, w: 102, h: 48, name: "열람석 학생", desc: "「 아까 서가 어딘가에서 은은하게 빛나는 책을 본 것 같았는데... 착각인가? 」" }
+  { x: 176, y: 120, w: 138, h: 76, name: "대출·반납 데스크", desc: "로욜라 1관 2층 중앙 데스크다. 반납함과 오래된 종이 놓여 있다." },
+  { x: 52,  y: 204, w: 104, h: 58, name: "열람석 학생들", desc: "「 쉿... 왼쪽 위 계단으로 올라가면 1관 4층 생각하는 숲이랑 고서실이 나와. 」" },
+  { x: 52,  y: 278, w: 104, h: 54, name: "열람석 학생", desc: "「 초록 스탠드 켜놓고 책 읽으면 시간 가는 줄 모르겠더라. 」" },
+  { x: 336, y: 204, w: 104, h: 58, name: "열람석 학생들", desc: "「 오른쪽 아치 문을 통과하면 3관 4층 캐럴이랑 5층 만레사존으로 바로 이어져. 」" },
+  { x: 336, y: 278, w: 104, h: 54, name: "열람석 학생", desc: "「 아까 서가 어딘가에서 은은하게 빛나는 책을 본 것 같았는데... 착각인가? 」" }
 ];
 
-// ── 새로 생성된 픽셀아트 3장에 정밀 매핑된 충돌체·빛나는 책·구경 대사 ──
+// ── 도서관 3구역 픽셀아트 정밀 충돌체·빛나는 책·구경 대사 ──
 const LIB_ROOMS = {
   LIB_1F4: {
     title: "로욜라 1관 4층 · 생각하는 숲",
@@ -1002,13 +1002,13 @@ const LIB_ROOMS = {
     bookName: "1권 · 지금의 나를 비추는 책 (1~7번)",
     bookPos: { x: 118, y: 268, standX: 118, standY: 302 },
     solids: [
-      { x: 26,  y: 118, w: 150, h: 82, name: "고서실 앞 서가", desc: "유리문 고서실 바로 앞에 늘어선 1관 4층 인문·철학 서가다." },
-      { x: 26,  y: 216, w: 150, h: 68, name: "생각하는 숲 서가", desc: "오래된 양장본과 문학 도서들이 가지런히 꽂혀 있다." },
-      { x: 204, y: 226, w: 16,  h: 90, name: "계단 난간", desc: "1관 2층 대출데스크로 내려가는 나무 계단 난간이다." },
-      { x: 270, y: 226, w: 16,  h: 90, name: "계단 난간", desc: "1관 2층 대출데스크로 내려가는 나무 계단 난간이다." },
-      { x: 336, y: 146, w: 102, h: 46, name: "생각하는 숲 학생들", desc: "「 여긴 화분도 많고 조용해서 생각 정리하기 딱 좋아. 고서실 앞 서가 쪽에 오래된 책이 많더라. 」" },
-      { x: 336, y: 214, w: 102, h: 48, name: "열람석 학생", desc: "「 모모한테 부탁받고 왔어? 왼쪽 서가 아래쪽에 유독 반짝이는 책이 하나 꽂혀 있었어. 」" },
-      { x: 336, y: 282, w: 102, h: 48, name: "열람석 학생", desc: "「 집중해서 읽고 있는 중이다. 방해하지 말자. 」" },
+      { x: 26,  y: 118, w: 146, h: 78, name: "고서실 앞 서가", desc: "유리문 고서실 바로 앞에 늘어선 1관 4층 인문·철학 서가다." },
+      { x: 26,  y: 218, w: 146, h: 66, name: "생각하는 숲 서가", desc: "오래된 양장본과 문학 도서들이 가지런히 꽂혀 있다." },
+      { x: 208, y: 226, w: 10,  h: 90, name: "계단 난간", desc: "1관 2층 대출데스크로 내려가는 나무 계단 난간이다." },
+      { x: 272, y: 226, w: 10,  h: 90, name: "계단 난간", desc: "1관 2층 대출데스크로 내려가는 나무 계단 난간이다." },
+      { x: 338, y: 136, w: 100, h: 58, name: "생각하는 숲 학생들", desc: "「 여긴 화분도 많고 조용해서 생각 정리하기 딱 좋아. 고서실 앞 서가 쪽에 오래된 책이 많더라. 」" },
+      { x: 338, y: 208, w: 100, h: 54, name: "열람석 학생", desc: "「 모모한테 부탁받고 왔어? 왼쪽 서가 아래쪽에 유독 반짝이는 책이 하나 꽂혀 있었어. 」" },
+      { x: 338, y: 276, w: 100, h: 54, name: "열람석 학생", desc: "「 집중해서 읽고 있는 중이다. 방해하지 말자. 」" },
       { x: 454, y: 136, w: 22,  h: 58, name: "2관 연결 문", desc: "로욜라 2관으로 이어지는 문이다. 지금은 잠겨 있다." }
     ]
   },
@@ -1022,8 +1022,8 @@ const LIB_ROOMS = {
       { x: 46,  y: 72,  w: 148, h: 56, name: "3관 4층 북측 서가", desc: "빼곡히 꽂힌 책등 사이로 오래된 종이 냄새가 스민다." },
       { x: 46,  y: 138, w: 148, h: 58, name: "3관 4층 중앙 서가", desc: "지나온 계절의 기억을 닮은 표지의 책들이 모여 있다." },
       { x: 46,  y: 206, w: 148, h: 60, name: "3관 4층 남측 서가", desc: "가장 안쪽 서가. 누군가 꺼내 보려다 꽂아둔 듯한 책이 보인다." },
-      { x: 336, y: 104, w: 102, h: 74, name: "개인용 캐럴 학생들", desc: "「 칸막이 캐럴 안에서는 혼자만의 기억에 잠기기 좋아. 저 위쪽 계단으로 올라가면 바로 5층 만레사존이야! 」" },
-      { x: 336, y: 196, w: 102, h: 74, name: "개인용 캐럴 학생들", desc: "「 시험 기간엔 여기 자리 잡기 진짜 힘든데, 오늘은 유독 고요하네. 」" },
+      { x: 336, y: 100, w: 102, h: 78, name: "개인용 캐럴 학생들", desc: "「 칸막이 캐럴 안에서는 혼자만의 기억에 잠기기 좋아. 저 위쪽 계단으로 올라가면 바로 5층 만레사존이야! 」" },
+      { x: 336, y: 192, w: 102, h: 78, name: "개인용 캐럴 학생들", desc: "「 시험 기간엔 여기 자리 잡기 진짜 힘든데, 오늘은 유독 고요하네. 」" },
       { x: 294, y: 286, w: 158, h: 60, name: "그린존 휴게실", desc: "초록 화분과 작은 의자가 놓인 3관 4층 휴게 공간이다." },
       { x: 454, y: 132, w: 22,  h: 62, name: "승강기 홀 문", desc: "3관 엘리베이터 쪽으로 나가는 문이다." }
     ]
@@ -1035,16 +1035,16 @@ const LIB_ROOMS = {
     bookName: "3권 · 아직 살지 않은 삶 (16~20번)",
     bookPos: { x: 326, y: 80, standX: 326, standY: 108 },
     solids: [
-      { x: 26,  y: 52,  w: 198, h: 44, name: "만레사 창가 라운지", desc: "「 밤하늘 보면서 책 읽기엔 만레사존 창가가 최고지. 오른쪽 매거진 존 서가에 특이한 책이 하나 꽂혀 있더라. 」" },
-      { x: 238, y: 50,  w: 198, h: 44, name: "Magazine Zone 서가", desc: "잡지와 에세이, 작은 문고본들이 가지런히 진열된 매거진 존이다." },
-      { x: 26,  y: 126, w: 72,  h: 56, name: "만레사 열람 테이블", desc: "초록 스탠드 아래 누군가 펼쳐둔 책 한 권이 놓여 있다." },
-      { x: 56,  y: 244, w: 94,  h: 92, name: "PC Zone 학생들", desc: "「 여기가 만레사존 PC Zone이야. 가운데 난간 너머로 4층 서가가 내려다보이는 구조가 멋있지? 」" },
-      { x: 356, y: 132, w: 42,  h: 64, name: "안내 데스크", desc: "만레사존 이용 안내 모니터와 도서 반납대가 놓여 있다." },
-      { x: 342, y: 222, w: 116, h: 124, name: "그룹스터디룸", desc: "유리벽 너머로 학생들이 조용히 토론하며 노트를 정리하고 있다." }
+      { x: 24,  y: 52,  w: 198, h: 40, name: "만레사 창가 라운지", desc: "「 밤하늘 보면서 책 읽기엔 만레사존 창가가 최고지. 오른쪽 매거진 존 서가에 특이한 책이 하나 꽂혀 있더라. 」" },
+      { x: 238, y: 48,  w: 198, h: 40, name: "Magazine Zone 서가", desc: "잡지와 에세이, 작은 문고본들이 가지런히 진열된 매거진 존이다." },
+      { x: 24,  y: 136, w: 72,  h: 44, name: "만레사 열람 테이블", desc: "초록 스탠드 아래 누군가 펼쳐둔 책 한 권이 놓여 있다." },
+      { x: 64,  y: 262, w: 80,  h: 72, name: "PC Zone 학생들", desc: "「 여기가 만레사존 PC Zone이야. 가운데 난간 너머로 4층 서가가 내려다보이는 구조가 멋있지? 」" },
+      { x: 356, y: 138, w: 40,  h: 56, name: "안내 데스크", desc: "만레사존 이용 안내 모니터와 도서 반납대가 놓여 있다." },
+      { x: 344, y: 224, w: 112, h: 120, name: "그룹스터디룸", desc: "유리벽 너머로 학생들이 조용히 토론하며 노트를 정리하고 있다." }
     ]
   }
 };
-
+  
 const LEAVES = Array.from({ length: 26 }, (_, i) => ({
   x: (i * 61) % WORLD_W, y: (i * 43) % WORLD_H,
   vx: 11 + (i % 4) * 4, vy: 7 + (i % 3) * 3, phase: i * 0.9,
@@ -1502,10 +1502,9 @@ function canMoveLibRoom(sceneKey, nx, ny) {
     if (!inTopStairs && (nx < 26 || nx > 454 || ny < 102 || ny > 346)) return false;
     if (inTopStairs && (nx < 214 || nx > 268 || ny < 76)) return false;
   } else if (sceneKey === "LIB_3F5") {
-    if (nx < 28 || nx > 454 || ny < 98 || ny > 344) return false;
-    // 가운데 뚫린 복층 아트리움 (하단 계단 입구만 개방)
-    const inAtrium = (nx > 118 && nx < 358 && ny > 116 && ny < 246);
-    const inStairMouth = (nx >= 214 && nx <= 266 && ny >= 234 && ny <= 296);
+    if (nx < 24 || nx > 456 || ny < 92 || ny > 344) return false;
+    const inAtrium = (nx > 126 && nx < 350 && ny > 122 && ny < 236);
+    const inStairMouth = (nx >= 216 && nx <= 264 && ny >= 232 && ny <= 296);
     if (inAtrium && !inStairMouth) return false;
   }
   const room = LIB_ROOMS[sceneKey];
@@ -1764,18 +1763,22 @@ function updateGame(dt) {
   // ─────────────────────────────────────────────────────────
 // 5. 서강대학교 캠퍼스 + 도서관 4구역 픽셀아트 렌더링
 // ─────────────────────────────────────────────────────────
-function drawChibi(x, y, dir, moving, stepVal, pal, phase = 0) {
+function drawChibi(x, y, dir, moving, stepVal, pal, phase = 0, sizeScale = 1) {
   const cycle = Math.floor(stepVal) % 4;
   const idleBob = moving ? (cycle % 2 === 1 ? -1.5 : 0) : (Math.sin(GAME.time * 3.6 + phase) > 0.55 ? -1 : 0);
   const blinking = !moving && (((GAME.time + phase) % 3.6) > 3.42);
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  if (sizeScale !== 1) ctx.scale(sizeScale, sizeScale);
   ctx.fillStyle = "rgba(18, 16, 14, 0.34)";
-  ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y + 4), 10, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 4, 10, 4.2, 0, 0, Math.PI * 2); ctx.fill();
 
   let grid = CHIBI_DOWN_IDLE, flip = false;
   if (dir === "down") grid = moving ? (cycle === 1 ? CHIBI_DOWN_STEP1 : (cycle === 3 ? CHIBI_DOWN_STEP2 : CHIBI_DOWN_IDLE)) : (blinking ? CHIBI_DOWN_BLINK : CHIBI_DOWN_IDLE);
   else if (dir === "up") grid = moving ? (cycle === 1 ? CHIBI_UP_STEP1 : (cycle === 3 ? CHIBI_UP_STEP2 : CHIBI_UP_IDLE)) : CHIBI_UP_IDLE;
   else { flip = (dir === "left"); grid = moving ? (cycle === 1 ? CHIBI_SIDE_STEP1 : (cycle === 3 ? CHIBI_SIDE_STEP2 : CHIBI_SIDE_IDLE)) : CHIBI_SIDE_IDLE; }
-  drawSpriteGrid(ctx, grid, pal, Math.round(x - 16), Math.round(y - 34 + idleBob), 2, flip);
+  drawSpriteGrid(ctx, grid, pal, -16, Math.round(-34 + idleBob), 2, flip);
+  ctx.restore();
 }
 
 function drawHGSSTree(x, y, seed = 0) {
@@ -2194,14 +2197,6 @@ function drawLibrary() {
     ctx.fillStyle = "#693e20"; ctx.fillRect(176, 120, 138, 74);
   }
 
-  const lampAlpha = 0.08 + 0.03 * Math.sin(GAME.time * 2.8);
-  [[104, 224], [104, 294], [386, 224], [386, 294]].forEach(([lx, ly]) => {
-    const g = ctx.createRadialGradient(lx, ly, 4, lx, ly, 46);
-    g.addColorStop(0, `rgba(255, 224, 138, ${lampAlpha})`);
-    g.addColorStop(1, "rgba(255, 224, 138, 0)");
-    ctx.fillStyle = g; ctx.fillRect(lx - 46, ly - 46, 92, 92);
-  });
-
   // 사서 모모 (중앙 데스크 뒤)
   if (GAME.wormAppeared && !GAME.epilogueMode && GAME.wormPopAnim > 0.01) {
     const ease = 1 - Math.pow(1 - GAME.wormPopAnim, 3);
@@ -2234,7 +2229,6 @@ function drawLibrary() {
     ctx.fillStyle = "#fff8dc"; ctx.fillRect(243, 157, 6, 6);
   }
 
-  // 실제 왼쪽 벽 계단 & 오른쪽 벽 아치 문 위치에만 표지판 표시
   if (!GAME.epilogueMode && (GAME.questStage === "COLLECT" || GAME.questStage === "ALL_COLLECTED")) {
     drawPortalSign(52, 128, GAME.booksCollected[1] ? "▲ 1관 4층 ✓" : "▲ 1관 4층 ✨", "up");
     const rDone = GAME.booksCollected[2] && GAME.booksCollected[3];
@@ -2247,10 +2241,10 @@ function drawLibrary() {
     ctx.beginPath(); ctx.moveTo(246, 344 + bob); ctx.lineTo(238, 334 + bob); ctx.lineTo(254, 334 + bob); ctx.closePath(); ctx.fill();
   }
 
-  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0);
+  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0, 0.8);
 
   if (GAME.alertTimer > 0) {
-    const ax = Math.round(GAME.player.x), ay = Math.round(GAME.player.y - 46);
+    const ax = Math.round(GAME.player.x), ay = Math.round(GAME.player.y - 38);
     ctx.fillStyle = "#fffaf0"; ctx.fillRect(ax - 10, ay - 12, 20, 20);
     ctx.strokeStyle = "#221810"; ctx.lineWidth = 2; ctx.strokeRect(ax - 10, ay - 12, 20, 20);
     ctx.fillStyle = "#c9382b"; ctx.fillRect(ax - 2, ay - 8, 4, 8); ctx.fillRect(ax - 2, ay + 2, 4, 3);
@@ -2267,7 +2261,7 @@ function drawLib1F4() {
   const bp = LIB_ROOMS.LIB_1F4.bookPos;
   drawGlowingBookMarker(bp.x, bp.y, GAME.booksCollected[1]);
   drawPortalSign(244, 224, "▼ 1관 2층 (모모)", "down");
-  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0);
+  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0, 0.8);
   drawIndoorVignette(nightP);
 }
 
@@ -2280,7 +2274,7 @@ function drawLib3F4() {
   drawGlowingBookMarker(bp.x, bp.y, GAME.booksCollected[2]);
   drawPortalSign(241, 134, GAME.booksCollected[3] ? "▲ 5층 만레사존 ✓" : "▲ 5층 만레사존 ✨", "up");
   drawPortalSign(266, 280, "▼ 1관 2층 (모모)", "down");
-  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0);
+  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0, 0.8);
   drawIndoorVignette(nightP);
 }
 
@@ -2292,7 +2286,7 @@ function drawLib3F5() {
   const bp = LIB_ROOMS.LIB_3F5.bookPos;
   drawGlowingBookMarker(bp.x, bp.y, GAME.booksCollected[3]);
   drawPortalSign(240, 236, "▼ 4층으로 내려가기", "down");
-  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0);
+  drawChibi(GAME.player.x, GAME.player.y, GAME.player.dir, GAME.player.moving, GAME.player.step, PAL_PLAYER, 0, 0.8);
   drawIndoorVignette(nightP);
 }
 
