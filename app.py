@@ -274,7 +274,12 @@ render_html(f"""
     font-display: swap;
 }}
 
-header[data-testid="stHeader"] {{ background: transparent !important; }}
+header[data-testid="stHeader"],
+[data-testid="stStatusWidget"],
+[data-testid="stToolbar"] {{
+    display: none !important;
+    visibility: hidden !important;
+}}
 .block-container {{ padding-top: 1rem !important; max-width: {container_max_w} !important; }}
 
 @keyframes retroFadeIn {{
