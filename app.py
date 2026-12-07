@@ -4,6 +4,7 @@ import html
 import io
 import json
 import os
+import random
 import re
 import time
 import urllib.parse
@@ -14,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 
 import streamlit as st
 import streamlit.components.v1 as components
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 from google import genai
 from google.genai import types
 
@@ -146,18 +147,18 @@ BLUEPRINT_SYSTEM_PROMPT = """
 [설계 원칙]
 1. 단어의 굴절: 설문 답변의 단어를 그대로 옮기지 말고 일상적 사물·소리·온도·공간 디테일로 한 단계 굴절시키세요.
 2. 4가지 아키타입 중 성향(PART 1)에 가장 어울리는 1가지를 선택하세요.
-   - 구조 A [일상 침투와 우연한 합석]: 심야 공항 라운지, 비 오는 세탁방, 오래된 바 등 현실 공간에서 우연히 합석해 일상적 대화로 공명.
-   - 구조 B [교차 몽타주와 찰나의 스침]: 두 세계가 교차되다 회전문·횡단보도 등에서 떨어진 오브제를 건네는 짧은 시선과 한두 마디로 파문.
-   - 구조 C [역전된 시점 (가짜 현재)]: 1장을 Future B의 일상으로 시작해 현실처럼 믿게 만든 뒤 중반부 미세한 균열로 Future A와 교차.
-   - 구조 D [매체와 흔적의 공명]: 외투 주머니의 낯선 영수증, 중고 물품의 필체, 잘못 걸려 온 전화 등 흔적을 매개로 두 시간선이 조우.
+  - 구조 A [일상 침투와 우연한 합석]: 심야 공항 라운지, 비 오는 세탁방, 오래된 바 등 현실 공간에서 우연히 합석해 일상적 대화로 공명.
+  - 구조 B [교차 몽타주와 찰나의 스침]: 두 세계가 교차되다 회전문·횡단보도 등에서 떨어진 오브제를 건네는 짧은 시선과 한두 마디로 파문.
+  - 구조 C [역전된 시점 (가짜 현재)]: 1장을 Future B의 일상으로 시작해 현실처럼 믿게 만든 뒤 중반부 미세한 균열로 Future A와 교차.
+  - 구조 D [매체와 흔적의 공명]: 외투 주머니의 낯선 영수증, 중고 물품의 필체, 잘못 걸려 온 전화 등 흔적을 매개로 두 시간선이 조우.
 3. 절제된 문학적 결(4대 축):
-   - 은근한 거리감과 여백: P1_Q4·Q9(겉모습)와 P1_Q5·Q7(마음을 지키는 방식) 사이의 미묘한 결을 과장된 틱이나 반복적 신체 버릇으로 만들지 마세요. 대답 직전 반 박자 늦어지는 호흡, 화제를 자연스럽게 딴 데로 넘기는 말투, 잠시 창밖으로 시선을 비껴 두는 태도처럼 1~2개 장면의 행간에만 가볍게 스치도록 설계하세요.
-   - 욕망과 두려움의 교차 아이러니: Future B는 제약 없는 꿈(P4_Q18)을 이뤘으나 그 자리에서 현재의 두려움(P3_Q16)을 다른 형태로 마주하고 있으며, 현재의 내가 가진 가장 뭉클했던 기억(P1_Q8)이나 소중한 유대(P1_Q10)를 비껴간 상태임을 공간의 정적으로 암시. 반대로 Future A는 평범한 일상 속 뜻밖의 순간에 P4_Q18의 감각적 본질을 누림.
-   - 오브제(P2_Q13)의 상반된 물성: 거창한 결단이 아닌 과거 변곡점(P2_Q11) 무렵의 사소한 우연으로 두 세계가 갈라졌으며, 오브제의 보존 vs 파손·변형 차이로 세월을 대비.
-   - 말하지 않은 여백과 시선의 역전: 3장의 조우에서 Future B가 달관한 멘토처럼 조언하지 않고, 오히려 Future A에게만 남아 있는 사소한 흔적(오브제나 P5_Q23의 공통점)에 시선을 빼앗기며 대화의 주도권이 역전되게 하세요.
+  - 은근한 거리감과 여백: P1_Q4·Q9(겉모습)와 P1_Q5·Q7(마음을 지키는 방식) 사이의 미묘한 결을 과장된 틱이나 반복적 신체 버릇으로 만들지 마세요. 대답 직전 반 박자 늦어지는 호흡, 화제를 자연스럽게 딴 데로 넘기는 말투, 잠시 창밖으로 시선을 비껴 두는 태도처럼 1~2개 장면의 행간에만 가볍게 스치도록 설계하세요.
+  - 욕망과 두려움의 교차 아이러니: Future B는 제약 없는 꿈(P4_Q18)을 이뤘으나 그 자리에서 현재의 두려움(P3_Q16)을 다른 형태로 마주하고 있으며, 현재의 내가 가진 가장 뭉클했던 기억(P1_Q8)이나 소중한 유대(P1_Q10)를 비껴간 상태임을 공간의 정적으로 암시. 반대로 Future A는 평범한 일상 속 뜻밖의 순간에 P4_Q18의 감각적 본질을 누림.
+  - 오브제(P2_Q13)의 상반된 물성: 거창한 결단이 아닌 과거 변곡점(P2_Q11) 무렵의 사소한 우연으로 두 세계가 갈라졌으며, 오브제의 보존 vs 파손·변형 차이로 세월을 대비.
+  - 말하지 않은 여백과 시선의 역전: 3장의 조우에서 Future B가 달관한 멘토처럼 조언하지 않고, 오히려 Future A에게만 남아 있는 사소한 흔적(오브제나 P5_Q23의 공통점)에 시선을 빼앗기며 대화의 주도권이 역전되게 하세요.
 4. 제목 및 소제목 규칙:
-   - 소설 제목은 '두 개의 ~가 스치는 밤', '~에 스민 시간' 같은 억지스러운 AI 감성 문구를 절대 금지하고, 구체적 사물·상태·공간을 가리키는 건조하고 간결한 명사구(2~8자, 예: '젖은 영수증', '오후 네 시의 창', '미지근한 물')로 지으세요.
-   - 장 소제목 역시 '~의 ~와 ~한 ~' 식의 꾸밈말을 금지하고 '실금', '영하 2도', '잔광'처럼 건조하고 짧은 단어 1~2개로만 구성하세요.
+  - 소설 제목은 '두 개의 ~가 스치는 밤', '~에 스민 시간' 같은 억지스러운 AI 감성 문구를 절대 금지하고, 구체적 사물·상태·공간을 가리키는 건조하고 간결한 명사구(2~8자, 예: '젖은 영수증', '오후 네 시의 창', '미지근한 물')로 지으세요.
+  - 장 소제목 역시 '~의 ~와 ~한 ~' 식의 꾸밈말을 금지하고 '실금', '영하 2도', '잔광'처럼 건조하고 짧은 단어 1~2개로만 구성하세요.
 5. 진부한 부자 클리셰(펜트하우스, 요트, 오로라, 퍼스트 클래스 등)와 추상어(행복, 후회, 운명, 기적, 평행우주, 만감)를 절대 쓰지 마세요.
 
 반드시 아래 JSON 형식만 출력하세요:
@@ -196,9 +197,9 @@ CHAPTER_SYSTEM_PROMPT = """
 4. 살아 있는 구어체 대사: 연극조·번역투·설교 대사를 절대 쓰지 마세요. 인물이 입을 열 때는 실제 일상에서 툭 던지는 자연스러운 구어체와 생략된 말투를 살려 서브텍스트로 감정을 전달하되, 과한 감탄사나 억지 유머로 분위기를 깨지 마세요.
 5. 진부한 부자 클리셰·추상어 금지: 펜트하우스, 요트, 오로라, 퍼스트 클래스 같은 클리셰와 '행복, 후회, 운명, 세계, 불꽃, 보석, 기적, 궤도, 평행우주, 만감' 같은 추상어를 쓰지 마세요.
 6. 장별 호흡과 문단 나눔:
-   - 양면 펼침 책으로 읽었을 때 시각적 호흡이 좋도록 5~7개의 자연스러운 문단(문단 사이 빈 줄 1개)으로 나누세요.
-   - 1~3장은 교훈으로 닫지 말고 다음 장으로 자연스럽게 이어지는 여운 있는 장면 컷으로 마무리하세요.
-   - 4장의 마지막 문단은 내면 다짐이나 교훈 요약 없이, 반드시 구체적인 신체 동작·사물의 소리·공기의 촉감 등 담백한 물리적 묘사로만 뚝 끊어 끝내세요.
+  - 양면 펼침 책으로 읽었을 때 시각적 호흡이 좋도록 5~7개의 자연스러운 문단(문단 사이 빈 줄 1개)으로 나누세요.
+  - 1~3장은 교훈으로 닫지 말고 다음 장으로 자연스럽게 이어지는 여운 있는 장면 컷으로 마무리하세요.
+  - 4장의 마지막 문단은 내면 다짐이나 교훈 요약 없이, 반드시 구체적인 신체 동작·사물의 소리·공기의 촉감 등 담백한 물리적 묘사로만 뚝 끊어 끝내세요.
 7. 출력 형식: 소제목, 장 번호, 마크다운 기호(`#`, `**`), 메타 설명("Future A", "1장" 등) 없이 오직 소설 본문 문단만 출력하세요.
 """
 
@@ -373,7 +374,7 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {{
 .retro-croquis-box {{
     width: 100%;
     aspect-ratio: 3 / 3.25;
-    background-color: #e6dfd0;
+    background-color: #18120d;
     border: 2px solid #9e8156;
     box-shadow: inset 0 0 0 2px #3b2f21;
     overflow: hidden;
@@ -383,12 +384,11 @@ h1, h2, h3, h4, p, label, .stMarkdown p, button, input, textarea {{
     margin-bottom: 18px;
 }}
 .retro-croquis-box img {{
-    width: 108%;
-    height: 116%;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    object-position: center 15%;
-    filter: grayscale(100%) contrast(145%) brightness(102%) sepia(18%);
-    mix-blend-mode: multiply;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
     display: block;
 }}
 .retro-cover-footer {{
@@ -670,7 +670,7 @@ button[kind="secondary"]:hover {{
 
 
 # ─────────────────────────────────────────────────────────
-# 4. 양면 분할 유틸, 표지 크로키, 반납 영수증 & 분할 소설 생성 함수
+# 4. 양면 분할 유틸, 세피아 디더링 표지, 반납 영수증 & 분할 소설 생성 함수
 # ─────────────────────────────────────────────────────────
 def split_chapter_spread(text: str):
     cleaned = (text or "").strip()
@@ -714,14 +714,62 @@ def format_book_paragraphs(text: str) -> str:
     return "".join(f'<p class="book-para">{html.escape(p)}</p>' for p in paras)
 
 
-def crop_watermark_bytes(img_bytes):
+SEPIA_PALETTE = (
+    (24, 18, 13),     # #18120d 딥 차콜 잉크
+    (76, 60, 44),     # #4c3c2c 짙은 세피아 그림자
+    (158, 138, 108),  # #9e8a6c 중간 하프톤
+    (238, 226, 198),  # #eee2c6 오래된 크림 종이
+)
+
+BAYER_4X4 = (
+    (0,  8,  2, 10),
+    (12, 4, 14,  6),
+    (3, 11,  1,  9),
+    (15, 7, 13,  5),
+)
+
+COVER_COMPOSITIONS = [
+    ("window_outward", "Interior view looking past a dark wooden window frame toward an outside scene, with the key object resting quietly on the windowsill in the foreground, strong backlit silhouette"),
+    ("high_angle_desk", "45-degree high-angle still life over a textured wooden desk or workbench, with the key object illuminated by a sharp diagonal shaft of sunlight casting crisp long shadows"),
+    ("open_doorway", "Deep architectural perspective through a half-open door or quiet hallway threshold, dramatic light spilling onto the floor where the key object rests near a bag or chair"),
+    ("night_street", "Atmospheric empty alley, train platform, or bench under a single streetlamp at night, deep ink shadows with bright pools of light highlighting the key object in the foreground"),
+    ("wide_horizon", "Expansive quiet landscape (seafront breakwater, rooftop railing, or hillside path) with bold sky-and-horizon contrast, and the key object placed on a ledge or railing in the lower foreground"),
+    ("single_lamp_chiaroscuro", "Intimate late-night room corner lit solely by one small desk lamp, stark chiaroscuro contrast between deep black shadows and warm bright highlights around the key object"),
+]
+
+
+def apply_sepia_bayer_dither(img_bytes: bytes, target_w: int = 204, target_h: int = 221) -> bytes:
+    """워터마크 크롭 → 12:13 비율 맞춤 → 명암 보정 → 4x4 베이어 세피아 디더링(무손실 PNG)"""
     try:
         with Image.open(io.BytesIO(img_bytes)) as im:
             im = im.convert("RGB")
             w, h = im.size
             cropped = im.crop((int(w * 0.02), int(h * 0.02), int(w * 0.98), int(h * 0.88)))
+            fitted = ImageOps.fit(cropped, (target_w, target_h), method=Image.LANCZOS)
+
+            gray = fitted.convert("L")
+            gray = ImageOps.autocontrast(gray, cutoff=2)
+            gray = ImageEnhance.Contrast(gray).enhance(1.18)
+            gray = gray.filter(ImageFilter.SHARPEN)
+
+            src = list(gray.getdata())
+            out_pixels = []
+            for idx_px, lum in enumerate(src):
+                x = idx_px % target_w
+                y = idx_px // target_w
+                scaled = (lum / 255.0) * 3.0
+                base = int(scaled)
+                if base >= 3:
+                    tone = 3
+                else:
+                    thresh = (BAYER_4X4[y & 3][x & 3] + 0.5) / 16.0
+                    tone = base + (1 if (scaled - base) > thresh else 0)
+                out_pixels.append(SEPIA_PALETTE[tone])
+
+            dithered = Image.new("RGB", (target_w, target_h))
+            dithered.putdata(out_pixels)
             out = io.BytesIO()
-            cropped.save(out, format="JPEG", quality=92)
+            dithered.save(out, format="PNG", optimize=True)
             return out.getvalue()
     except Exception:
         return img_bytes
@@ -731,20 +779,28 @@ def generate_custom_croquis_cover(cover_inputs: dict):
     raw_obj = cover_inputs["raw_obj"]
     raw_turning = cover_inputs["raw_turning"]
     raw_alt_life = cover_inputs["raw_alt_life"]
+    raw_space = cover_inputs.get("raw_space", "")
+    raw_habit = cover_inputs.get("raw_habit", "")
     author_name = cover_inputs["author_name"]
+
+    _, comp_guide = random.choice(COVER_COMPOSITIONS)
 
     subject_en = None
     try:
         prompt_for_visual = (
-            f"다음은 평행우주 단편소설의 핵심 소재입니다.\n"
-            f"- 핵심 오브제(가장 중요): {raw_obj}\n"
-            f"- 과거의 변곡점: {raw_turning}\n"
-            f"- 선택하지 않은 다른 삶: {raw_alt_life}\n\n"
-            f"이 소설의 단행본 표지에 들어갈 '가장 임팩트 있고 절제된 흑백 연필 크로키 장면'을 영문 한 줄로 묘사해주세요.\n"
+            f"다음은 단편소설 표지용 흑백 판화 장면을 구성하기 위한 소재입니다.\n"
+            f"- 핵심 오브제(반드시 선명한 실루엣으로 배치): {raw_obj}\n"
+            f"- 선택하지 않은 다른 삶(배경 공간 힌트): {raw_alt_life}\n"
+            f"- 과거 변곡점: {raw_turning}\n"
+            f"- 편안한 공간/공통 습관: {raw_space} / {raw_habit}\n\n"
+            f"[지정된 구도 및 조명 프레임 — 반드시 이 구도를 따를 것]\n"
+            f"{comp_guide}\n\n"
             f"조건:\n"
-            f"1. 반드시 '핵심 오브제({raw_obj})'가 화면 중앙 클로즈업 피사체로 명확히 등장하고, 배경이나 그림자에 선택하지 않은 다른 삶의 공기가 은근히 겹쳐야 합니다.\n"
-            f"2. 마크다운 기호나 설명 없이 오직 아래 형식 한 줄만 출력하세요:\n"
-            f"SCENE_EN: [25단어 이내의 구체적인 영문 시각 묘사. 글자/텍스트 제외]"
+            f"1. 위 지정 구도 안에 '핵심 오브제({raw_obj})'와 '다른 삶의 공간 분위기'를 자연스럽게 결합하세요.\n"
+            f"2. 저해상도 디더링으로 변환될 예정이므로, 자잘한 소품을 많이 넣지 말고 큼직한 건축선·실루엣·뚜렷한 빛과 그림자 대비 위주로 묘사하세요.\n"
+            f"3. 인물 정면 얼굴, 글자, 텍스트, 숫자는 절대 넣지 마세요.\n"
+            f"4. 설명 없이 오직 아래 한 줄만 출력하세요:\n"
+            f"SCENE_EN: [32단어 이내의 구체적인 영문 장면 묘사]"
         )
         meta_res = client.models.generate_content(
             model="gemini-4-hydrogen",
@@ -763,24 +819,20 @@ def generate_custom_croquis_cover(cover_inputs: dict):
         pass
 
     if not subject_en:
-        subject_en = (
-            f"dramatic artistic close-up of ({raw_obj}), resting on an open human palm "
-            f"with two diverging shadow paths in the background"
-        )
+        subject_en = f"{comp_guide}, featuring ({raw_obj}) as the clear quiet focal object"
 
-    croquis_prompt = (
-        f"Masterpiece rough charcoal and graphite pencil croquis drawing on vintage cream sketch paper, "
-        f"centered composition in the upper-middle frame with generous blank paper margin at the bottom, "
-        f"dramatic close-up focal point on: {subject_en}. "
-        f"Expressive hand-drawn pencil strokes, cross-hatching, high contrast black and white sketch, "
-        f"poetic and symbolic literary book illustration, strictly no text, no letters, no watermark, no signature."
+    ink_source_prompt = (
+        f"High-contrast monochrome ink and woodblock print literary book illustration, "
+        f"bold clean silhouettes, strong chiaroscuro lighting with deep dark shadows and crisp bright highlights, "
+        f"minimalist uncluttered composition: {subject_en}. "
+        f"Smooth tonal planes suitable for retro printmaking, no halftone dots, no text, no letters, no watermark, no borders."
     )
 
     img_b64 = None
     try:
         img_res = client.models.generate_images(
             model="imagen-3.0-generate-002",
-            prompt=croquis_prompt,
+            prompt=ink_source_prompt,
             config=types.GenerateImagesConfig(
                 number_of_images=1,
                 aspect_ratio="3:4",
@@ -789,18 +841,20 @@ def generate_custom_croquis_cover(cover_inputs: dict):
         )
         if img_res.generated_images:
             raw_bytes = img_res.generated_images[0].image.image_bytes
-            img_b64 = base64.b64encode(crop_watermark_bytes(raw_bytes)).decode("utf-8")
+            dithered_png = apply_sepia_bayer_dither(raw_bytes)
+            img_b64 = base64.b64encode(dithered_png).decode("utf-8")
     except Exception:
         pass
 
     if not img_b64:
         try:
-            encoded = urllib.parse.quote(croquis_prompt)
+            encoded = urllib.parse.quote(ink_source_prompt)
             seed = int(time.time()) % 100000
             url = f"https://image.pollinations.ai/prompt/{encoded}?width=768&height=1024&nologo=true&nofeed=true&seed={seed}&model=flux"
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=16) as resp:
-                img_b64 = base64.b64encode(crop_watermark_bytes(resp.read())).decode("utf-8")
+                dithered_png = apply_sepia_bayer_dither(resp.read())
+                img_b64 = base64.b64encode(dithered_png).decode("utf-8")
         except Exception:
             img_b64 = None
 
@@ -819,14 +873,14 @@ def render_retro_cover_html(img_b64, meta, blueprint=None):
     safe_author = html.escape(str(meta.get("author", "기록자")))
 
     if img_b64:
-        img_tag = f'<img src="data:image/jpeg;base64,{img_b64}" alt="Book Cover Illustration">'
+        img_tag = f'<img src="data:image/png;base64,{img_b64}" alt="Book Cover Illustration">'
     else:
         img_tag = """
         <svg viewBox="0 0 200 240" width="68%" height="68%" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="100" cy="120" r="62" stroke="#3a3228" stroke-width="1.5" stroke-dasharray="4 3"/>
-            <path d="M60 165 C85 110, 115 110, 140 75" stroke="#231e18" stroke-width="1.8"/>
-            <path d="M140 165 C115 110, 85 110, 60 75" stroke="#231e18" stroke-width="1.2" stroke-opacity="0.65"/>
-            <circle cx="100" cy="120" r="4" fill="#231e18"/>
+            <circle cx="100" cy="120" r="62" stroke="#9e8a6c" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <path d="M60 165 C85 110, 115 110, 140 75" stroke="#eee2c6" stroke-width="1.8"/>
+            <path d="M140 165 C115 110, 85 110, 60 75" stroke="#eee2c6" stroke-width="1.2" stroke-opacity="0.65"/>
+            <circle cx="100" cy="120" r="4" fill="#eee2c6"/>
         </svg>
         """
 
@@ -1342,6 +1396,8 @@ else:
             "raw_obj": (p.get("p2_q13") or "").strip() or "오래된 은반지와 열쇠",
             "raw_turning": (p.get("p2_q11") or "").strip(),
             "raw_alt_life": (p.get("p4_q18") or "").strip(),
+            "raw_space": (p.get("p1_q1") or "").strip(),
+            "raw_habit": (p.get("p5_q23") or "").strip(),
             "author_name": (p.get("p0_q1") or "").strip() or "무명(無名)",
         }
 
